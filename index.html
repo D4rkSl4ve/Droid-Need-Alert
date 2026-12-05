@@ -41,7 +41,7 @@
       background: var(--bg);
       color: var(--text);
       padding: 16px;
-      max-width: 1100px;
+      max-width: 1160px;
       margin-inline: auto;
     }
 
@@ -220,6 +220,7 @@
       border-radius: 10px;
       border-left: 4px solid var(--border);
       min-height: 46px;
+      gap: 8px;
     }
 
     .active-pill.empty {
@@ -235,6 +236,7 @@
       padding: 3px 8px;
       border-radius: 6px;
       background: #222;
+      white-space: nowrap;
     }
 
     /* Extra Watchlist */
@@ -276,12 +278,20 @@
     }
 
     .browser-controls input { flex: 1 1 220px; }
-    .browser-controls select { flex: 0 1 170px; }
+    .browser-controls select { flex: 0 1 175px; }
 
     .droid-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 10px;
+    }
+
+    @media (max-width: 960px) {
+      .droid-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      .droid-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     .droid-chip {
@@ -312,7 +322,7 @@
     }
 
     .chip-btns button {
-      padding: 4px 7px;
+      padding: 4px 6px;
       font-size: 0.75rem;
       border-radius: 6px;
       flex: 1;
@@ -326,7 +336,7 @@
     <div>
       <h1>
         Cantina Trader Tracker
-        <span class="badge-ver">v1.009</span>
+        <span class="badge-ver">v1.011</span>
         <span class="badge-count" id="droidCountBadge">114 Droids</span>
       </h1>
     </div>
@@ -365,11 +375,19 @@
       <option value="Mythic">Mythic</option>
       <option value="Iconic">Iconic</option>
     </select>
+    <select id="classFilter" onchange="renderDirectory()">
+      <option value="ALL">All Classes</option>
+      <option value="Worker">Worker</option>
+      <option value="Astromech">Astromech</option>
+      <option value="Battle">Battle</option>
+      <option value="Protocol">Protocol</option>
+    </select>
   </div>
   <div class="droid-grid" id="droidGrid"></div>
 
+<script src="./droids.js"></script>
 <script>
-const TIERS = ["Default", "Gold", "Diamond", "Rainbow", "Beskar", "Galactic"];
+const TIERS = ["Default", "Gold", "Diamond", "Rainbow", "Beskar", "Galactic", "Stellar", "Kyber"];
 
 const TIER_COLORS = {
   Default: "#8b949e",
@@ -377,7 +395,9 @@ const TIER_COLORS = {
   Diamond: "#38bdf8",
   Rainbow: "#ec4899",
   Beskar: "#cbd5e1",
-  Galactic: "#a855f7"
+  Galactic: "#a855f7",
+  Stellar: "#f97316",
+  Kyber: "#22d3ee"
 };
 
 const RARITY_COLORS = {
@@ -389,127 +409,26 @@ const RARITY_COLORS = {
   Iconic: "#10b981"
 };
 
-const BASE_DROIDS = [
-  { name: "B1 Battle", rarity: "Common" },
-  { name: "CB", rarity: "Common" },
-  { name: "DRK-1 Probe", rarity: "Common" },
-  { name: "Gonk", rarity: "Common" },
-  { name: "ID10", rarity: "Common" },
-  { name: "Imperial Probe", rarity: "Common" },
-  { name: "ION Probe", rarity: "Common" },
-  { name: "LFT-3R", rarity: "Common" },
-  { name: "Mouse", rarity: "Common" },
-  { name: "Pit", rarity: "Common" },
-  { name: "Quad Sentry", rarity: "Common" },
-  { name: "R3", rarity: "Common" },
-  { name: "R5", rarity: "Common" },
-  { name: "R8", rarity: "Common" },
-
-  { name: "2BB", rarity: "Rare" },
-  { name: "A-LT", rarity: "Rare" },
-  { name: "ARG", rarity: "Rare" },
-  { name: "B-U4D", rarity: "Rare" },
-  { name: "B1 Security", rarity: "Rare" },
-  { name: "Bal-Core", rarity: "Rare" },
-  { name: "BDX Explorer", rarity: "Rare" },
-  { name: "BTL-R", rarity: "Rare" },
-  { name: "EG-58", rarity: "Rare" },
-  { name: "HOV-R", rarity: "Rare" },
-  { name: "NAV-EX", rarity: "Rare" },
-  { name: "R4", rarity: "Rare" },
-  { name: "R9", rarity: "Rare" },
-  { name: "Roll-R", rarity: "Rare" },
-  { name: "SA-5", rarity: "Rare" },
-  { name: "Senate Hovercam", rarity: "Rare" },
-  { name: "Vect-Arm", rarity: "Rare" },
-  { name: "WHL-EX", rarity: "Rare" },
-  { name: "ZRO-TEC", rarity: "Rare" },
-
-  { name: "AMP Walker", rarity: "Epic" },
-  { name: "ARM-CORE", rarity: "Epic" },
-  { name: "B1 Heavy", rarity: "Epic" },
-  { name: "B2 Heavy", rarity: "Epic" },
-  { name: "B2 Super", rarity: "Epic" },
-  { name: "BB", rarity: "Epic" },
-  { name: "BI-Bit", rarity: "Epic" },
-  { name: "EGL", rarity: "Epic" },
-  { name: "Groundmech", rarity: "Epic" },
-  { name: "Gunrunner", rarity: "Epic" },
-  { name: "Haul-R", rarity: "Epic" },
-  { name: "KT", rarity: "Epic" },
-  { name: "Lng-Shot", rarity: "Epic" },
-  { name: "LO", rarity: "Epic" },
-  { name: "LOM", rarity: "Epic" },
-  { name: "MPH", rarity: "Epic" },
-  { name: "N-UL", rarity: "Epic" },
-  { name: "OPT-AR", rarity: "Epic" },
-  { name: "Opti-Pod", rarity: "Epic" },
-  { name: "Orb-Walker", rarity: "Epic" },
-  { name: "R2", rarity: "Epic" },
-  { name: "R6", rarity: "Epic" },
-  { name: "SCRP-R", rarity: "Epic" },
-  { name: "Sen-Tri", rarity: "Epic" },
-  { name: "STRD-3", rarity: "Epic" },
-  { name: "Strike-Orb", rarity: "Epic" },
-  { name: "Trak-R", rarity: "Epic" },
-  { name: "Util-Tec", rarity: "Epic" },
-
-  { name: "B2-RP", rarity: "Legendary" },
-  { name: "BB9", rarity: "Legendary" },
-  { name: "Cyclo-Grav", rarity: "Legendary" },
-  { name: "FUS-3", rarity: "Legendary" },
-  { name: "HV-EE", rarity: "Legendary" },
-  { name: "JO9-4MN", rarity: "Legendary" },
-  { name: "Mecha-Droid", rarity: "Legendary" },
-  { name: "Mono-Wlkr", rarity: "Legendary" },
-  { name: "Opti-Strk", rarity: "Legendary" },
-  { name: "ORB-XL", rarity: "Legendary" },
-  { name: "PLNK", rarity: "Legendary" },
-  { name: "Proto-Roller", rarity: "Legendary" },
-  { name: "PZ", rarity: "Legendary" },
-  { name: "QIK-BIT", rarity: "Legendary" },
-  { name: "R7", rarity: "Legendary" },
-  { name: "RO-TOR", rarity: "Legendary" },
-  { name: "Tor-Q", rarity: "Legendary" },
-
-  { name: "AX-L", rarity: "Mythic" },
-  { name: "AXI-POD", rarity: "Mythic" },
-  { name: "Cyclens", rarity: "Mythic" },
-  { name: "Drft-R", rarity: "Mythic" },
-  { name: "ECG", rarity: "Mythic" },
-  { name: "IG", rarity: "Mythic" },
-  { name: "KL-NK", rarity: "Mythic" },
-  { name: "KX", rarity: "Mythic" },
-  { name: "Lep", rarity: "Mythic" },
-  { name: "Loadlifter", rarity: "Mythic" },
-  { name: "LOW-MO", rarity: "Mythic" },
-  { name: "LUG-G", rarity: "Mythic" },
-  { name: "Mo-Trak", rarity: "Mythic" },
-  { name: "MO-TRO", rarity: "Mythic" },
-  { name: "RIC", rarity: "Mythic" },
-  { name: "RIC-1200", rarity: "Mythic" },
-  { name: "RIV-3T", rarity: "Mythic" },
-  { name: "SKM-MR", rarity: "Mythic" },
-  { name: "Snow Mouse", rarity: "Mythic" },
-  { name: "SRV-O", rarity: "Mythic" },
-  { name: "TDA", rarity: "Mythic" },
-  { name: "Tri-Tek", rarity: "Mythic" },
-  { name: "X-ONK", rarity: "Mythic" },
-
-  { name: "B2EMO", rarity: "Iconic" },
-  { name: "B2 Mercenary", rarity: "Iconic" },
-  { name: "BB-8", rarity: "Iconic" },
-  { name: "C-3PO", rarity: "Iconic" },
-  { name: "CB-23", rarity: "Iconic" },
-  { name: "Chopper", rarity: "Iconic" },
-  { name: "D-O", rarity: "Iconic" },
-  { name: "DJ R-3X", rarity: "Iconic" },
-  { name: "IG-11 Marshal", rarity: "Iconic" },
-  { name: "Mister Bones", rarity: "Iconic" },
-  { name: "R2-D2", rarity: "Iconic" },
-  { name: "Scourge Prime", rarity: "Iconic" },
-  { name: "WG-22", rarity: "Iconic" }
+const FALLBACK_DROIDS = [
+  { name: "Mouse", classType: "Worker", rarity: "Common" },
+  { name: "Pit", classType: "Worker", rarity: "Common" },
+  { name: "Gonk", classType: "Worker", rarity: "Common" },
+  { name: "Ion Probe", classType: "Worker", rarity: "Common" },
+  { name: "CB", classType: "Astromech", rarity: "Common" },
+  { name: "R3", classType: "Astromech", rarity: "Common" },
+  { name: "R5", classType: "Astromech", rarity: "Common" },
+  { name: "R8", classType: "Astromech", rarity: "Common" },
+  { name: "Quad Sentry", classType: "Astromech", rarity: "Common" },
+  { name: "Imperial Probe", classType: "Battle", rarity: "Common" },
+  { name: "B1 Battle", classType: "Battle", rarity: "Common" },
+  { name: "DRK-1 Probe", classType: "Battle", rarity: "Common" },
+  { name: "ID10", classType: "Battle", rarity: "Common" },
+  { name: "LFT-3R", classType: "Battle", rarity: "Common" }
 ];
+
+const EXTERNAL_DROIDS = (typeof BASE_DROIDS !== "undefined" && Array.isArray(BASE_DROIDS) && BASE_DROIDS.length)
+  ? BASE_DROIDS
+  : FALLBACK_DROIDS;
 
 let customDroids = JSON.parse(localStorage.getItem("dt_custom_droids") || "[]");
 let traders = JSON.parse(localStorage.getItem("dt_traders") || JSON.stringify([
@@ -521,7 +440,7 @@ let traders = JSON.parse(localStorage.getItem("dt_traders") || JSON.stringify([
 let watchlist = JSON.parse(localStorage.getItem("dt_watchlist") || "[]");
 
 function getAllDroids() {
-  return [...BASE_DROIDS, ...customDroids].sort((a, b) => a.name.localeCompare(b.name));
+  return [...EXTERNAL_DROIDS, ...customDroids];
 }
 
 function saveState() {
@@ -552,7 +471,7 @@ function renderTraders() {
 
         <div class="active-pill ${t.droid ? "" : "empty"}" style="border-left-color: ${rarityColor}">
           ${t.droid
-            ? `<span><strong>${t.droid}</strong></span>
+            ? `<span><strong>${t.droid}</strong>${droidObj && droidObj.classType ? ` <span style="color:var(--muted);font-size:0.8rem;">(${droidObj.classType})</span>` : ""}</span>
                <span class="tier-badge" style="color:${tierColor}; border: 1px solid ${tierColor}">${t.tier}</span>`
             : `<span>No droid assigned</span>`
           }
@@ -560,7 +479,7 @@ function renderTraders() {
 
         <select onchange="updateTrader(${idx}, 'droid', this.value)">
           <option value="">-- Select Droid --</option>
-          ${allDroids.map(d => `<option value="${d.name}" ${d.name === t.droid ? "selected" : ""}>${d.name} (${d.rarity})</option>`).join("")}
+          ${allDroids.map(d => `<option value="${d.name}" ${d.name === t.droid ? "selected" : ""}>${d.name} (${d.rarity}${d.classType ? " · " + d.classType : ""})</option>`).join("")}
         </select>
 
         <select onchange="updateTrader(${idx}, 'tier', this.value)">
@@ -622,18 +541,20 @@ function renderWatchlist() {
 function renderDirectory() {
   const q = document.getElementById("searchInput").value.trim().toLowerCase();
   const rar = document.getElementById("rarityFilter").value;
+  const cls = document.getElementById("classFilter").value;
   const grid = document.getElementById("droidGrid");
 
   const filtered = getAllDroids().filter(d => {
-    const matchName = d.name.toLowerCase().includes(q);
+    const matchName = d.name.toLowerCase().includes(q) || (d.classType && d.classType.toLowerCase().includes(q));
     const matchRar = rar === "ALL" || d.rarity === rar;
-    return matchName && matchRar;
+    const matchCls = cls === "ALL" || d.classType === cls;
+    return matchName && matchRar && matchCls;
   });
 
   grid.innerHTML = filtered.map(d => `
     <div class="droid-chip" data-rarity="${d.rarity}">
       <div class="droid-name">${d.name}</div>
-      <div class="droid-meta">${d.rarity}</div>
+      <div class="droid-meta">${d.rarity}${d.classType ? " · " + d.classType : ""}</div>
       <div class="chip-btns">
         <button onclick="assignQuick(0, '${d.name.replace(/'/g, "\\'")}')">T1</button>
         <button onclick="assignQuick(1, '${d.name.replace(/'/g, "\\'")}')">T2</button>
@@ -654,8 +575,9 @@ function assignQuick(traderIdx, droidName) {
 function addCustomDroidPrompt() {
   const name = prompt("Enter new Droid Name:");
   if (!name || !name.trim()) return;
+  const classType = prompt("Enter Class (Worker, Astromech, Battle, Protocol):", "Worker") || "Worker";
   const rarity = prompt("Enter Rarity (Common, Rare, Epic, Legendary, Mythic, Iconic):", "Epic") || "Epic";
-  customDroids.push({ name: name.trim(), rarity: rarity.trim() });
+  customDroids.push({ name: name.trim(), classType: classType.trim(), rarity: rarity.trim() });
   saveState();
   renderTraders();
   renderDirectory();
@@ -669,11 +591,17 @@ function normalizeSpeech(str) {
     .replace(/b two mercenary|b2 mercenary|b to mercenary/g, "b2 mercenary")
     .replace(/artoo detoo|r two d two|r2 d2/g, "r2-d2")
     .replace(/artoo|r two/g, "r2")
-    .replace(/see three pee oh|c three p o/g, "c-3po")
+    .replace(/see three pee oh|c three p o|c three p zero/g, "c-3p0")
     .replace(/bb eight|bb8/g, "bb-8")
     .replace(/bb nine/g, "bb9")
     .replace(/ig eleven|ig 11/g, "ig-11 marshal")
-    .replace(/dj rex/g, "dj r-3x")
+    .replace(/dj rex|dj r three x/g, "dj-r3x")
+    .replace(/d zero|dee zero|dee oh/g, "d-0")
+    .replace(/el zero|l zero/g, "l0")
+    .replace(/ric twelve hundred/g, "ric-1200")
+    .replace(/quick bit|qik bit/g, "qik-bit")
+    .replace(/hv ee|h v double e/g, "hv-ee")
+    .replace(/opti strike/g, "opti-strk")
     .replace(/[^a-z0-9\s]/g, "")
     .replace(/\s+/g, " ")
     .trim();
@@ -705,11 +633,11 @@ function parseVoiceCommand(rawTranscript, forcedTraderIdx = null) {
 
   let remainder = clean
     .replace(/trader\s*(1|one|won|2|two|to|too|3|three|tree|4|four|for)\b/g, "")
-    .replace(/\b(default|gold|diamond|rainbow|beskar|galactic|needs|want|wants)\b/g, "")
+    .replace(/\b(default|gold|diamond|rainbow|beskar|galactic|stellar|kyber|needs|want|wants)\b/g, "")
     .replace(/\s+/g, " ")
     .trim();
 
-  const allDroids = getAllDroids().sort((a, b) => b.name.length - a.name.length);
+  const allDroids = getAllDroids().slice().sort((a, b) => b.name.length - a.name.length);
   let matchedDroid = null;
 
   for (const d of allDroids) {
@@ -794,4 +722,4 @@ renderWatchlist();
 renderDirectory();
 </script>
 </body>
-</html>`
+</html>
