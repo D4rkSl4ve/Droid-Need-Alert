@@ -134,6 +134,17 @@
 
     .voice-status strong { color: var(--accent); }
 
+    .error-banner {
+      display: none;
+      background: rgba(248, 81, 73, 0.15);
+      border: 1px solid var(--danger);
+      color: #fecaca;
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+    }
+
     /* Traders Grid */
     .section-title {
       font-size: 1.05rem;
@@ -332,5 +343,372 @@
     <span id="heardText"></span>
   </div>
 
+  <div class="error-banner" id="errorBanner"></div>
+
   <h2 class="section-title">Cantina Traders (4 Slots)</h2>
-  <div class="traders-grid" id="tradersGrid
+  <div class="traders-grid" id="tradersGrid"></div>
+
+  <h2 class="section-title">Extra Needs / Fusion & Rebirth Watchlist</h2>
+  <div class="watchlist-box">
+    <div class="watchlist-items" id="watchlistItems"></div>
+    <p id="emptyWatchMsg" style="color: var(--muted); font-size: 0.9rem; margin: 4px 0;">
+      Tap <strong>+ Watch</strong> on any droid below to pin extra droids here with custom notes.
+    </p>
+  </div>
+
+  <h2 class="section-title">All Droids Directory</h2>
+  <div class="browser-controls">
+    <input type="text" id="searchInput" placeholder="Search droid name (e.g., DRK, B2EMO, R2)..." oninput="renderDirectory()" />
+    <select id="rarityFilter" onchange="renderDirectory()">
+      <option value="ALL">All Rarities</option>
+      <option value="Common">Common</option>
+      <option value="Rare">Rare</option>
+      <option value="Epic">Epic</option>
+      <option value="Legendary">Legendary</option>
+      <option value="Mythic">Mythic</option>
+      <option value="Iconic">Iconic</option>
+    </select>
+  </div>
+  <div class="droid-grid" id="droidGrid"></div>
+
+<script>
+function showError(msg) {
+  const el = document.getElementById("errorBanner");
+  if (el) {
+    el.style.display = "block";
+    el.textContent = "App Error: " + msg;
+  }
+}
+
+window.addEventListener("error", function (e) {
+  showError(e.message || "Unexpected error");
+});
+
+function escapeAttr(str) {
+  return String(str || "")
+    .replace(/&/g, "&")
+    .replace(/"/g, """)
+    .replace(/'/g, "'")
+    .replace(/</g, "<")
+    .replace(/>/g, ">");
+}
+
+function escapeJsSingle(str) {
+  return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+}
+
+const TIERS = ["Default", "Gold", "Diamond", "Rainbow", "Beskar", "Galactic"];
+
+const TIER_COLORS = {
+  Default: "#8b949e",
+  Gold: "#eab308",
+  Diamond: "#38bdf8",
+  Rainbow: "#ec4899",
+  Beskar: "#cbd5e1",
+  Galactic: "#a855f7"
+};
+
+const RARITY_COLORS = {
+  Common: "#9ca3af",
+  Rare: "#3b82f6",
+  Epic: "#a855f7",
+  Legendary: "#f59e0b",
+  Mythic: "#ef4444",
+  Iconic: "#10b981"
+};
+
+const BASE_DROIDS = [
+  // Common (14)
+  { name: "B1 Battle", rarity: "Common" },
+  { name: "CB", rarity: "Common" },
+  { name: "DRK-1 Probe", rarity: "Common" },
+  { name: "Gonk", rarity: "Common" },
+  { name: "ID10", rarity: "Common" },
+  { name: "Imperial Probe", rarity: "Common" },
+  { name: "ION Probe", rarity: "Common" },
+  { name: "LFT-3R", rarity: "Common" },
+  { name: "Mouse", rarity: "Common" },
+  { name: "Pit", rarity: "Common" },
+  { name: "Quad Sentry", rarity: "Common" },
+  { name: "R3", rarity: "Common" },
+  { name: "R5", rarity: "Common" },
+  { name: "R8", rarity: "Common" },
+
+  // Rare (19)
+  { name: "2BB", rarity: "Rare" },
+  { name: "A-LT", rarity: "Rare" },
+  { name: "ARG", rarity: "Rare" },
+  { name: "B-U4D", rarity: "Rare" },
+  { name: "B1 Security", rarity: "Rare" },
+  { name: "Bal-Core", rarity: "Rare" },
+  { name: "BDX Explorer", rarity: "Rare" },
+  { name: "BTL-R", rarity: "Rare" },
+  { name: "EG-58", rarity: "Rare" },
+  { name: "HOV-R", rarity: "Rare" },
+  { name: "NAV-EX", rarity: "Rare" },
+  { name: "R4", rarity: "Rare" },
+  { name: "R9", rarity: "Rare" },
+  { name: "Roll-R", rarity: "Rare" },
+  { name: "SA-5", rarity: "Rare" },
+  { name: "Senate Hovercam", rarity: "Rare" },
+  { name: "Vect-Arm", rarity: "Rare" },
+  { name: "WHL-EX", rarity: "Rare" },
+  { name: "ZRO-TEC", rarity: "Rare" },
+
+  // Epic (28)
+  { name: "AMP Walker", rarity: "Epic" },
+  { name: "ARM-CORE", rarity: "Epic" },
+  { name: "B1 Heavy", rarity: "Epic" },
+  { name: "B2 Heavy", rarity: "Epic" },
+  { name: "B2 Super", rarity: "Epic" },
+  { name: "BB", rarity: "Epic" },
+  { name: "BI-Bit", rarity: "Epic" },
+  { name: "EGL", rarity: "Epic" },
+  { name: "Groundmech", rarity: "Epic" },
+  { name: "Gunrunner", rarity: "Epic" },
+  { name: "Haul-R", rarity: "Epic" },
+  { name: "KT", rarity: "Epic" },
+  { name: "Lng-Shot", rarity: "Epic" },
+  { name: "LO", rarity: "Epic" },
+  { name: "LOM", rarity: "Epic" },
+  { name: "MPH", rarity: "Epic" },
+  { name: "N-UL", rarity: "Epic" },
+  { name: "OPT-AR", rarity: "Epic" },
+  { name: "Opti-Pod", rarity: "Epic" },
+  { name: "Orb-Walker", rarity: "Epic" },
+  { name: "R2", rarity: "Epic" },
+  { name: "R6", rarity: "Epic" },
+  { name: "SCRP-R", rarity: "Epic" },
+  { name: "Sen-Tri", rarity: "Epic" },
+  { name: "STRD-3", rarity: "Epic" },
+  { name: "Strike-Orb", rarity: "Epic" },
+  { name: "Trak-R", rarity: "Epic" },
+  { name: "Util-Tec", rarity: "Epic" },
+
+  // Legendary (17)
+  { name: "B2-RP", rarity: "Legendary" },
+  { name: "BB9", rarity: "Legendary" },
+  { name: "Cyclo-Grav", rarity: "Legendary" },
+  { name: "FUS-3", rarity: "Legendary" },
+  { name: "HV-EE", rarity: "Legendary" },
+  { name: "JO9-4MN", rarity: "Legendary" },
+  { name: "Mecha-Droid", rarity: "Legendary" },
+  { name: "Mono-Wlkr", rarity: "Legendary" },
+  { name: "Opti-Strk", rarity: "Legendary" },
+  { name: "ORB-XL", rarity: "Legendary" },
+  { name: "PLNK", rarity: "Legendary" },
+  { name: "Proto-Roller", rarity: "Legendary" },
+  { name: "PZ", rarity: "Legendary" },
+  { name: "QIK-BIT", rarity: "Legendary" },
+  { name: "R7", rarity: "Legendary" },
+  { name: "RO-TOR", rarity: "Legendary" },
+  { name: "Tor-Q", rarity: "Legendary" },
+
+  // Mythic (23)
+  { name: "AX-L", rarity: "Mythic" },
+  { name: "AXI-POD", rarity: "Mythic" },
+  { name: "Cyclens", rarity: "Mythic" },
+  { name: "Drft-R", rarity: "Mythic" },
+  { name: "ECG", rarity: "Mythic" },
+  { name: "IG", rarity: "Mythic" },
+  { name: "KL-NK", rarity: "Mythic" },
+  { name: "KX", rarity: "Mythic" },
+  { name: "Lep", rarity: "Mythic" },
+  { name: "Loadlifter", rarity: "Mythic" },
+  { name: "LOW-MO", rarity: "Mythic" },
+  { name: "LUG-G", rarity: "Mythic" },
+  { name: "Mo-Trak", rarity: "Mythic" },
+  { name: "MO-TRO", rarity: "Mythic" },
+  { name: "RIC", rarity: "Mythic" },
+  { name: "RIC-1200", rarity: "Mythic" },
+  { name: "RIV-3T", rarity: "Mythic" },
+  { name: "SKM-MR", rarity: "Mythic" },
+  { name: "Snow Mouse", rarity: "Mythic" },
+  { name: "SRV-O", rarity: "Mythic" },
+  { name: "TDA", rarity: "Mythic" },
+  { name: "Tri-Tek", rarity: "Mythic" },
+  { name: "X-ONK", rarity: "Mythic" },
+
+  // Iconic & New Drops (13 -> Total 114)
+  { name: "B2EMO", rarity: "Iconic" },
+  { name: "B2 Mercenary", rarity: "Iconic" },
+  { name: "BB-8", rarity: "Iconic" },
+  { name: "C-3PO", rarity: "Iconic" },
+  { name: "CB-23", rarity: "Iconic" },
+  { name: "Chopper", rarity: "Iconic" },
+  { name: "D-O", rarity: "Iconic" },
+  { name: "DJ R-3X", rarity: "Iconic" },
+  { name: "IG-11 Marshal", rarity: "Iconic" },
+  { name: "Mister Bones", rarity: "Iconic" },
+  { name: "R2-D2", rarity: "Iconic" },
+  { name: "Scourge Prime", rarity: "Iconic" },
+  { name: "WG-22", rarity: "Iconic" }
+];
+
+function safeParseStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+const DEFAULT_TRADERS = [
+  { droid: "", tier: "Default", note: "" },
+  { droid: "", tier: "Default", note: "" },
+  { droid: "", tier: "Default", note: "" },
+  { droid: "", tier: "Default", note: "" }
+];
+
+let customDroids = safeParseStorage("dt_custom_droids", []);
+if (!Array.isArray(customDroids)) customDroids = [];
+
+let traders = safeParseStorage("dt_traders", DEFAULT_TRADERS);
+if (!Array.isArray(traders) || traders.length !== 4) {
+  traders = DEFAULT_TRADERS.map(t => ({ ...t }));
+}
+
+let watchlist = safeParseStorage("dt_watchlist", []);
+if (!Array.isArray(watchlist)) watchlist = [];
+
+function getAllDroids() {
+  return [...BASE_DROIDS, ...customDroids].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function saveState() {
+  try {
+    localStorage.setItem("dt_custom_droids", JSON.stringify(customDroids));
+    localStorage.setItem("dt_traders", JSON.stringify(traders));
+    localStorage.setItem("dt_watchlist", JSON.stringify(watchlist));
+  } catch (e) {
+    // Ignore storage quota errors
+  }
+}
+
+// Render Traders
+function renderTraders() {
+  const grid = document.getElementById("tradersGrid");
+  const allDroids = getAllDroids();
+  const badge = document.getElementById("droidCountBadge");
+  if (badge) badge.textContent = `${allDroids.length} Droids`;
+
+  grid.innerHTML = traders.map((t, idx) => {
+    const droidName = t && t.droid ? t.droid : "";
+    const tierName = t && TIERS.includes(t.tier) ? t.tier : "Default";
+    const noteVal = t && t.note ? t.note : "";
+    const droidObj = allDroids.find(d => d.name === droidName);
+    const rarityColor = droidObj ? (RARITY_COLORS[droidObj.rarity] || "var(--border)") : "var(--border)";
+    const tierColor = TIER_COLORS[tierName] || "#8b949e";
+
+    return `
+      <div class="trader-card">
+        <div class="trader-header">
+          <span class="trader-label">TRADER ${idx + 1}</span>
+          <div class="trader-actions">
+            <button class="icon-btn" title="Voice set Trader ${idx + 1}" onclick="startVoice(${idx})">🎤</button>
+            <button class="icon-btn btn-traded" title="Mark Traded & Clear" onclick="clearTrader(${idx})">✓ Traded</button>
+          </div>
+        </div>
+
+        <div class="active-pill ${droidName ? "" : "empty"}" style="border-left-color: ${rarityColor}">
+          ${droidName
+            ? `<span><strong>${escapeAttr(droidName)}</strong></span>
+               <span class="tier-badge" style="color:${tierColor}; border: 1px solid ${tierColor}">${escapeAttr(tierName)}</span>`
+            : `<span>No droid assigned</span>`
+          }
+        </div>
+
+        <select onchange="updateTrader(${idx}, 'droid', this.value)">
+          <option value="">-- Select Droid --</option>
+          ${allDroids.map(d => `<option value="${escapeAttr(d.name)}" ${d.name === droidName ? "selected" : ""}>${escapeAttr(d.name)} (${escapeAttr(d.rarity)})</option>`).join("")}
+        </select>
+
+        <select onchange="updateTrader(${idx}, 'tier', this.value)">
+          ${TIERS.map(tier => `<option value="${tier}" ${tier === tierName ? "selected" : ""}>${tier}</option>`).join("")}
+        </select>
+
+        <input type="text" placeholder="Optional note..." value="${escapeAttr(noteVal)}" oninput="updateTrader(${idx}, 'note', this.value)" />
+      </div>
+    `;
+  }).join("");
+}
+
+function updateTrader(idx, field, val) {
+  if (!traders[idx]) traders[idx] = { droid: "", tier: "Default", note: "" };
+  traders[idx][field] = val;
+  saveState();
+  renderTraders();
+}
+
+function clearTrader(idx) {
+  traders[idx] = { droid: "", tier: "Default", note: "" };
+  saveState();
+  renderTraders();
+}
+
+// Watchlist
+function addToWatchlist(droidName) {
+  watchlist.push({ droid: droidName, tier: "Default", note: "" });
+  saveState();
+  renderWatchlist();
+}
+
+function updateWatch(idx, field, val) {
+  if (!watchlist[idx]) return;
+  watchlist[idx][field] = val;
+  saveState();
+}
+
+function removeWatch(idx) {
+  watchlist.splice(idx, 1);
+  saveState();
+  renderWatchlist();
+}
+
+function renderWatchlist() {
+  const container = document.getElementById("watchlistItems");
+  const emptyMsg = document.getElementById("emptyWatchMsg");
+  emptyMsg.style.display = watchlist.length ? "none" : "block";
+
+  container.innerHTML = watchlist.map((item, idx) => {
+    const tierName = TIERS.includes(item.tier) ? item.tier : "Default";
+    return `
+      <div class="watch-row">
+        <strong>${escapeAttr(item.droid)}</strong>
+        <select onchange="updateWatch(${idx}, 'tier', this.value)">
+          ${TIERS.map(t => `<option value="${t}" ${t === tierName ? "selected" : ""}>${t}</option>`).join("")}
+        </select>
+        <input type="text" placeholder="What do you need this for? (e.g., Fusion, Rebirth)" value="${escapeAttr(item.note \vert{}\vert{} "")}" oninput="updateWatch(${idx}, 'note', this.value)" />
+        <button class="icon-btn" style="color:var(--danger)" onclick="removeWatch(${idx})">✕</button>
+      </div>
+    `;
+  }).join("");
+}
+
+// Directory
+function renderDirectory() {
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const rar = document.getElementById("rarityFilter").value;
+  const grid = document.getElementById("droidGrid");
+
+  const filtered = getAllDroids().filter(d => {
+    const matchName = d.name.toLowerCase().includes(q);
+    const matchRar = rar === "ALL" || d.rarity === rar;
+    return matchName && matchRar;
+  });
+
+  grid.innerHTML = filtered.map(d => {
+    const jsName = escapeJsSingle(d.name);
+    return `
+      <div class="droid-chip" data-rarity="${escapeAttr(d.rarity)}">
+        <div class="droid-name">${escapeAttr(d.name)}</div>
+        <div class="droid-meta">${escapeAttr(d.rarity)}</div>
+        <div class="chip-btns">
+          <button onclick="assignQuick(0, '${jsName}')">T1</button>
+          <button onclick="assignQuick(1, '${jsName}')">T2</button>
+          <button onclick="assignQuick(2, '${jsName}')">T3</button>
+          <button onclick="assignQuick(3, '${jsName}')">T4</button>
+          <button onclick="addToWatch
