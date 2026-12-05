@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Generate droids.js and droids.json from latest CSV
         run: |
@@ -57,17 +59,18 @@ jobs:
           with open("droids.json", "w", encoding="utf-8") as f:
               f.write(json.dumps(droids, indent=2) + "\n")
 
-          print(f"Generated droids.js and droids.json in root with {len(droids)} droids.")
+          print(f"Generated droids.js and droids.json with {len(droids)} droids.")
           EOF
+          ls -la droids.js droids.json
 
-      - name: Commit updated droids.js and droids.json
+      - name: Commit and push droids.js and droids.json
         run: |
-          if git diff --quiet droids.js droids.json; then
-            echo "No changes to droids.js or droids.json."
-            exit 0
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add droids.js droids.json
-          git commit -m "chore: update droids.js and droids.json from CSV [skip ci]"
-          git push
+          git add -f droids.js droids.json
+          if git diff --cached --quiet; then
+            echo "Nothing staged to commit."
+            exit 0
+          fi
+          git commit -m "chore: update droids.js and droids.json [skip ci]"
+          git push origin HEAD:main
