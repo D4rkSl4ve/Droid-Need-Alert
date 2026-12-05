@@ -37,9 +37,10 @@ def parse_credits_csv(csv_path):
 
 
 def main():
+    os.makedirs("data", exist_ok=True)
     csv_path = pick_latest_credits_csv("csv-imports")
     data = parse_credits_csv(csv_path)
-    out_js = "credits_data.js"
+    out_js = os.path.join("data", "credits_data.js")
     with open(out_js, "w", encoding="utf-8") as f:
         f.write("// Auto-generated from " + csv_path + "\n")
         f.write("window.CREDITS_DATA = " + json.dumps(data, indent=2) + ";\n")
