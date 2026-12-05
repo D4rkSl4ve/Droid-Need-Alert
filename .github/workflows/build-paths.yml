@@ -1,0 +1,42 @@
+name: Build Paths Data from CSV
+
+on:
+  push:
+    paths:
+      - 'csv-imports/paths-*.csv'
+      - 'scripts/build_paths.py'
+      - '.github/workflows/build-paths.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-paths:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install pandas
+
+      - name: Generate paths_data.js
+        run: python scripts/build_paths.py
+
+      - name: Commit and push updated paths_data.js
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add paths_data.js
+          if git diff --staged --quiet; then
+            echo "No changes to paths_data.js"
+          else
+            git commit -m "chore: update paths_data.js from csv-imports [skip ci]"
+            git push
+          fi
