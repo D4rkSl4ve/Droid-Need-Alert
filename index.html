@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Droid Foundry & Cantina Hub</title>
+  <title>DroidTycoon — Command Hub</title>
   <style>
     :root {
       --bg: #070b12;
@@ -33,7 +33,7 @@
 
     .topbar {
       border-bottom: 1px solid var(--border);
-      background: rgba(16, 23, 36, 0.9);
+      background: rgba(16, 23, 36, 0.92);
       backdrop-filter: blur(8px);
       position: sticky;
       top: 0;
@@ -41,7 +41,7 @@
     }
 
     .topbar-inner {
-      max-width: 1180px;
+      max-width: 1220px;
       margin: 0 auto;
       padding: 12px 18px;
       display: flex;
@@ -90,9 +90,7 @@
       transition: 0.15s ease;
     }
 
-    .nav-btn:hover {
-      border-color: var(--accent);
-    }
+    .nav-btn:hover { border-color: var(--accent); }
 
     .nav-btn.primary {
       background: linear-gradient(135deg, #0284c7, #0369a1);
@@ -101,12 +99,11 @@
     }
 
     .container {
-      max-width: 1180px;
+      max-width: 1220px;
       margin: 0 auto;
-      padding: 22px 18px 44px;
+      padding: 22px 18px 48px;
     }
 
-    /* Star Wars / Droid Tycoon Hero Banner */
     .hero {
       position: relative;
       overflow: hidden;
@@ -138,24 +135,9 @@
       margin-bottom: 8px;
     }
 
-    .hero h1 {
-      margin: 0 0 10px;
-      font-size: 1.9rem;
-      line-height: 1.15;
-    }
-
-    .hero p {
-      margin: 0 0 18px;
-      color: var(--muted);
-      line-height: 1.55;
-      max-width: 62ch;
-    }
-
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
+    .hero h1 { margin: 0 0 10px; font-size: 1.9rem; line-height: 1.15; }
+    .hero p { margin: 0 0 18px; color: var(--muted); line-height: 1.55; max-width: 62ch; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
     .holo-bay {
       border: 1px solid rgba(56, 189, 248, 0.35);
@@ -167,63 +149,20 @@
       gap: 10px;
     }
 
-    .holo-title {
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 1.2px;
-      color: var(--accent);
-      font-weight: 700;
-    }
+    .holo-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--accent); font-weight: 700; }
+    .droid-svg-wrap { display: flex; align-items: center; gap: 14px; }
 
-    .droid-svg-wrap {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
+    .stat-strip { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 4px; }
+    .stat-box { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .stat-num { font-size: 1.2rem; font-weight: 800; color: var(--text); }
+    .stat-label { font-size: 0.75rem; color: var(--muted); }
 
-    .stat-strip {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-top: 4px;
-    }
-
-    .stat-box {
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-    }
-
-    .stat-num {
-      font-size: 1.2rem;
-      font-weight: 800;
-      color: var(--text);
-    }
-
-    .stat-label {
-      font-size: 0.75rem;
-      color: var(--muted);
-    }
-
-    .section-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin: 8px 0 14px;
-    }
-
-    .section-header h2 {
-      margin: 0;
-      font-size: 1.05rem;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: var(--muted);
-    }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 14px; }
+    .section-header h2 { margin: 0; font-size: 1.05rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
 
     .modules-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       gap: 16px;
       margin-bottom: 24px;
     }
@@ -239,24 +178,9 @@
       gap: 14px;
     }
 
-    .module-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-    }
-
-    .module-title {
-      margin: 0 0 6px;
-      font-size: 1.15rem;
-    }
-
-    .module-desc {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.92rem;
-      line-height: 1.45;
-    }
+    .module-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .module-title { margin: 0 0 6px; font-size: 1.15rem; }
+    .module-desc { margin: 0; color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
 
     .module-ver {
       font-size: 0.75rem;
@@ -269,11 +193,7 @@
       white-space: nowrap;
     }
 
-    .module-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .module-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
     .embed-panel {
       display: none;
@@ -282,17 +202,17 @@
       border-radius: 16px;
       overflow: hidden;
       box-shadow: 0 0 24px var(--glow);
+      margin-bottom: 20px;
     }
 
-    .embed-panel.active {
-      display: block;
-    }
+    .embed-panel.active { display: block; }
 
     .embed-bar {
       background: var(--panel-alt);
       border-bottom: 1px solid var(--border);
       padding: 10px 16px;
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
@@ -304,6 +224,11 @@
       border: 0;
       display: block;
       background: #0d1117;
+      transition: height 0.2s ease;
+    }
+
+    .embed-panel.expanded iframe.module-frame {
+      height: 1240px;
     }
   </style>
 </head>
@@ -311,14 +236,16 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <span>⚔️ OUTER RIM DROID FOUNDRY</span>
-        <span class="ver-pill">Hub v1.000</span>
+        <span>⚔️ DROID TYCOON</span>
+        <span class="ver-pill">Hub v1.001</span>
       </div>
       <nav class="nav-links">
-        <button class="nav-btn primary" id="toggleTraderBtn" onclick="toggleCantinaSection()">
+        <button class="nav-btn primary" id="toggleTraderBtn" onclick="toggleModuleSection('cantina')">
           Enable Cantina Trader
         </button>
-        <a class="nav-btn" href="./cantina_trader.html">Open Full Page</a>
+        <button class="nav-btn" id="toggleMissionBtn" onclick="toggleModuleSection('mission')">
+          Activate Mission Alert
+        </button>
       </nav>
     </div>
   </header>
@@ -326,17 +253,19 @@
   <main class="container">
     <section class="hero">
       <div>
-        <div class="eyebrow">✦ Droid Tycoon Command Deck</div>
-        <h1>Cantina & Foundry Operations Hub</h1>
+        <div class="eyebrow">✦ DroidTycoon Command Deck</div>
+        <h1>Cantina, Missions & Foundry Hub</h1>
         <p>
-          Central command for your droid roster, cantina trade slots, and upcoming tycoon tools.
+          Central command for your droid roster, cantina trade slots, and world mission timers.
           Roster data syncs automatically from <code>droids.js</code> whenever a new CSV is imported.
         </p>
         <div class="hero-actions">
-          <button class="nav-btn primary" onclick="toggleCantinaSection(true)">
-            ⚡ Enable Cantina Trader Section
+          <button class="nav-btn primary" onclick="toggleModuleSection('cantina', true)">
+            ⚡ Enable Cantina Trader
           </button>
-          <a class="nav-btn" href="./cantina_trader.html">Launch cantina_trader.html (v1.011)</a>
+          <button class="nav-btn" onclick="toggleModuleSection('mission', true)">
+            🚨 Activate Mission Alert
+          </button>
         </div>
       </div>
 
@@ -347,124 +276,4 @@
             <path d="M16 26C16 15 23 9 32 9C41 9 48 15 48 26H16Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
             <circle cx="32" cy="18" r="5" fill="#f59e0b"/>
             <circle cx="23" cy="21" r="2" fill="#38bdf8"/>
-            <rect x="14" y="29" width="36" height="24" rx="5" fill="#0f172a" stroke="#64748b" stroke-width="2.5"/>
-            <rect x="25" y="34" width="14" height="6" rx="2" fill="#38bdf8" opacity="0.75"/>
-            <line x1="10" y1="32" x2="10" y2="54" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
-            <line x1="54" y1="32" x2="54" y2="54" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
-          </svg>
-          <div>
-            <div style="font-weight:700; font-size:1rem;">R-Series Foundry Link</div>
-            <div style="color:var(--muted); font-size:0.84rem;" id="syncStatus">Checking droids.js roster...</div>
-          </div>
-        </div>
-        <div class="stat-strip">
-          <div class="stat-box">
-            <div class="stat-num" id="hubDroidCount">--</div>
-            <div class="stat-label">Loaded Droids</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-num" style="color:var(--success);">ONLINE</div>
-            <div class="stat-label">Trader Module v1.011</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <div class="section-header">
-      <h2>Active Modules & Tools</h2>
-    </div>
-
-    <section class="modules-grid">
-      <article class="module-card">
-        <div>
-          <div class="module-top">
-            <div>
-              <h3 class="module-title">Cantina Trader Tracker</h3>
-              <p class="module-desc">
-                Track 4 active cantina trader slots, tiers, fusion/rebirth watchlist items, and voice commands.
-              </p>
-            </div>
-            <span class="module-ver">v1.011</span>
-          </div>
-        </div>
-        <div class="module-actions">
-          <button class="nav-btn primary" onclick="toggleCantinaSection(true)">
-            Enable Section Here
-          </button>
-          <a class="nav-btn" href="./cantina_trader.html">Open Standalone</a>
-        </div>
-      </article>
-
-      <article class="module-card">
-        <div>
-          <div class="module-top">
-            <div>
-              <h3 class="module-title">Future Tycoon Tool Slot</h3>
-              <p class="module-desc">
-                Reserved for your next module—such as a Fusion planner, Rebirth checklist, or credit calculator.
-              </p>
-            </div>
-            <span class="module-ver">v1.000</span>
-          </div>
-        </div>
-        <div class="module-actions">
-          <button class="nav-btn" disabled style="opacity:0.6; cursor:not-allowed;">Planned Next</button>
-        </div>
-      </article>
-    </section>
-
-    <section class="embed-panel" id="cantinaEmbedPanel">
-      <div class="embed-bar">
-        <div>
-          <strong>Cantina Trader Tracker</strong>
-          <span class="module-ver" style="margin-left:8px;">v1.011</span>
-        </div>
-        <div style="display:flex; gap:8px;">
-          <a class="nav-btn" href="./cantina_trader.html">Full Screen</a>
-          <button class="nav-btn" onclick="toggleCantinaSection(false)">Hide Section</button>
-        </div>
-      </div>
-      <iframe
-        id="cantinaFrame"
-        class="module-frame"
-        data-src="./cantina_trader.html"
-        title="Cantina Trader Tracker">
-      </iframe>
-    </section>
-  </main>
-
-  <script src="./droids.js"></script>
-  <script>
-    const countEl = document.getElementById("hubDroidCount");
-    const statusEl = document.getElementById("syncStatus");
-
-    if (typeof BASE_DROIDS !== "undefined" && Array.isArray(BASE_DROIDS)) {
-      countEl.textContent = BASE_DROIDS.length;
-      statusEl.textContent = `Synced ${BASE_DROIDS.length} droids from droids.js`;
-    } else {
-      countEl.textContent = "0";
-      statusEl.textContent = "droids.js not detected yet";
-    }
-
-    function toggleCantinaSection(forceOpen = null) {
-      const panel = document.getElementById("cantinaEmbedPanel");
-      const frame = document.getElementById("cantinaFrame");
-      const btn = document.getElementById("toggleTraderBtn");
-
-      const shouldOpen = forceOpen !== null ? forceOpen : !panel.classList.contains("active");
-
-      if (shouldOpen) {
-        if (!frame.getAttribute("src")) {
-          frame.setAttribute("src", frame.getAttribute("data-src"));
-        }
-        panel.classList.add("active");
-        btn.textContent = "Hide Cantina Trader";
-        panel.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else {
-        panel.classList.remove("active");
-        btn.textContent = "Enable Cantina Trader";
-      }
-    }
-  </script>
-</body>
-</html>
+            <rect x="14" y="29" width="36" height="24" rx
