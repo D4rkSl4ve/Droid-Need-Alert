@@ -131,18 +131,6 @@
 
     .voice-status strong { color: var(--accent); }
 
-    .debug-log {
-      display: none;
-      background: rgba(248, 81, 73, 0.12);
-      border: 1px solid var(--danger);
-      color: #fecaca;
-      border-radius: 10px;
-      padding: 10px 14px;
-      margin-bottom: 16px;
-      font-size: 0.85rem;
-      white-space: pre-wrap;
-    }
-
     .section-title {
       font-size: 1.05rem;
       text-transform: uppercase;
@@ -325,7 +313,7 @@
     <div>
       <h1>
         Cantina Trader Tracker
-        <span class="badge-ver" id="appVersionBadge">v1.006</span>
+        <span class="badge-ver">v1.007</span>
         <span class="badge-count" id="droidCountBadge">114 Droids</span>
       </h1>
     </div>
@@ -340,8 +328,6 @@
     <span>Try saying: <strong>"Trader 1, DRK-1 gold"</strong>, <strong>"Trader 3, Mouse default"</strong>, or <strong>"Clear trader 1"</strong></span>
     <span id="heardText"></span>
   </div>
-
-  <div class="debug-log" id="debugLog"></div>
 
   <h2 class="section-title">Cantina Traders (4 Slots)</h2>
   <div class="traders-grid" id="tradersGrid"></div>
@@ -370,22 +356,6 @@
   <div class="droid-grid" id="droidGrid"></div>
 
 <script>
-document.getElementById("heardText").textContent = "Script starting (v1.006)...";
-
-function showScriptError(msg) {
-  var log = document.getElementById("debugLog");
-  if (log) {
-    log.style.display = "block";
-    log.textContent = "ERROR: " + msg;
-  }
-  var heard = document.getElementById("heardText");
-  if (heard) heard.textContent = "Error: " + msg;
-}
-
-window.onerror = function (message, source, lineno, colno) {
-  showScriptError(message + " (line " + lineno + ")");
-};
-
 var TIERS = ["Default", "Gold", "Diamond", "Rainbow", "Beskar", "Galactic"];
 
 var TIER_COLORS = {
@@ -530,10 +500,10 @@ var BASE_DROIDS = [
 
 function escHtml(s) {
   return String(s == null ? "" : s)
-    .replace(/&/g, "&")
-    .replace(/"/g, """)
-    .replace(/</g, "<")
-    .replace(/>/g, ">");
+    .split("&").join("&")
+    .split('"').join(""")
+    .split("<").join("<")
+    .split(">").join(">");
 }
 
 function loadJson(key, fallback) {
@@ -625,8 +595,8 @@ function renderTraders() {
         '<div class="trader-header">' +
           '<span class="trader-label">TRADER ' + (idx + 1) + "</span>" +
           '<div class="trader-actions">' +
-            "<button class=\"icon-btn\" onclick='startVoice(" + idx + ")'>🎤</button>" +
-            "<button class=\"icon-btn btn-traded\" onclick='clearTrader(" + idx + ")'>✓ Traded</button>" +
+            "<button class='icon-btn' onclick='startVoice(" + idx + ")'>🎤</button>" +
+            "<button class='icon-btn btn-traded' onclick='clearTrader(" + idx + ")'>✓ Traded</button>" +
           "</div>" +
         "</div>" +
         '<div class="active-pill ' + (droidName ? "" : "empty") + '" style="border-left-color: ' + rarityColor + '">' + pillContent + "</div>" +
@@ -688,7 +658,7 @@ function renderWatchlist() {
         "<strong>" + escHtml(item.droid) + "</strong>" +
         "<select onchange=\"updateWatch(" + idx + ", 'tier', this.value)\">" + tierOpts + "</select>" +
         '<input type="text" placeholder="What do you need this for? (e.g., Fusion, Rebirth)" value="' + escHtml(item.note || "") + '" oninput="updateWatch(' + idx + ", 'note', this.value)\" />" +
-        "<button class=\"icon-btn\" style=\"color:var(--danger)\" onclick='removeWatch(" + idx + ")'>✕</button>" +
+        "<button class='icon-btn' style='color:var(--danger)' onclick='removeWatch(" + idx + ")'>✕</button>" +
       "</div>";
   }
   container.innerHTML = html;
@@ -746,28 +716,91 @@ function addCustomDroidPrompt() {
   renderDirectory();
 }
 
+function cleanAlphaNum(s) {
+  var out = "";
+  var lower = String(s || "").toLowerCase();
+  for (var i = 0; i < lower.length; i++) {
+    var ch = lower.charAt(i);
+    if ((ch >= "a" && ch <= "z") || (ch >= "0" && ch <= "9") || ch === " ") {
+      out += ch;
+    } else {
+      out += " ";
+    }
+  }
+  return out.split(" ").filter(function (w) { return w.length > 0; }).join(" ");
+}
+
+function replacePhraseList(text, pairs) {
+  var out = " " + text + " ";
+  for (var i = 0; i < pairs.length; i++) {
+    var from = " " + pairs[i][0] + " ";
+    var to = " " + pairs[i][1] + " ";
+    while (out.indexOf(from) !== -1) {
+      out = out.split(from).join(to);
+    }
+  }
+  return out.split(" ").filter(function (w) { return w.length > 0; }).join(" ");
+}
+
 function normalizeSpeech(str) {
-  return String(str || "")
-    .toLowerCase()
-    .replace(/\b(dark one|drk one|drk 1|d r k 1|drk)\b/g, "drk-1 probe")
-    .replace(/\b(b two emo|b2 emo|b to emo|be too emo|be 2 emo|bemo)\b/g, "b2emo")
-    .replace(/\b(b two mercenary|b2 mercenary|b to mercenary|be 2 mercenary)\b/g, "b2 mercenary")
-    .replace(/\b(artoo detoo|r two d two|r2 d2|r 2 d 2)\b/g, "r2-d2")
-    .replace(/\b(artoo|r two|r 2)\b/g, "r2")
-    .replace(/\b(see three pee oh|c three p o|c 3 p o)\b/g, "c-3po")
-    .replace(/\b(bb eight|bb8|b b 8)\b/g, "bb-8")
-    .replace(/\b(bb nine|bb9|b b 9)\b/g, "bb9")
-    .replace(/\b(ig eleven|ig 11|i g 11)\b/g, "ig-11 marshal")
-    .replace(/\b(dj rex|d j rex|dj r 3 x)\b/g, "dj r-3x")
-    .replace(/\b(gonk|gong)\b/g, "gonk")
-    .replace(/\b(mouse|mous)\b/g, "mouse")
-    .replace(/\btrader\s*(1|one|won)\b/g, "trader_1")
-    .replace(/\btrader\s*(2|two|to|too)\b/g, "trader_2")
-    .replace(/\btrader\s*(3|three|tree|free)\b/g, "trader_3")
-    .replace(/\btrader\s*(4|four|for|fore)\b/g, "trader_4")
-    .replace(/[^a-z0-9_\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  var base = cleanAlphaNum(str);
+  return replacePhraseList(base, [
+    ["dark one", "drk 1 probe"],
+    ["drk one", "drk 1 probe"],
+    ["d r k 1", "drk 1 probe"],
+    ["drk", "drk 1 probe"],
+    ["b two emo", "b2emo"],
+    ["b2 emo", "b2emo"],
+    ["b to emo", "b2emo"],
+    ["be too emo", "b2emo"],
+    ["be 2 emo", "b2emo"],
+    ["bemo", "b2emo"],
+    ["b two mercenary", "b2 mercenary"],
+    ["b2 mercenary", "b2 mercenary"],
+    ["b to mercenary", "b2 mercenary"],
+    ["be 2 mercenary", "b2 mercenary"],
+    ["artoo detoo", "r2 d2"],
+    ["r two d two", "r2 d2"],
+    ["r 2 d 2", "r2 d2"],
+    ["artoo", "r2"],
+    ["r two", "r2"],
+    ["r 2", "r2"],
+    ["see three pee oh", "c 3po"],
+    ["c three p o", "c 3po"],
+    ["c 3 p o", "c 3po"],
+    ["bb eight", "bb8"],
+    ["b b 8", "bb8"],
+    ["bb nine", "bb9"],
+    ["b b 9", "bb9"],
+    ["ig eleven", "ig 11 marshal"],
+    ["ig 11", "ig 11 marshal"],
+    ["i g 11", "ig 11 marshal"],
+    ["dj rex", "dj r 3x"],
+    ["d j rex", "dj r 3x"],
+    ["dj r 3 x", "dj r 3x"],
+    ["gong", "gonk"],
+    ["mous", "mouse"],
+    ["trader 1", "trader_1"],
+    ["trader one", "trader_1"],
+    ["trader won", "trader_1"],
+    ["trader 2", "trader_2"],
+    ["trader two", "trader_2"],
+    ["trader to", "trader_2"],
+    ["trader too", "trader_2"],
+    ["trader 3", "trader_3"],
+    ["trader three", "trader_3"],
+    ["trader tree", "trader_3"],
+    ["trader free", "trader_3"],
+    ["trader 4", "trader_4"],
+    ["trader four", "trader_4"],
+    ["trader for", "trader_4"],
+    ["trader fore", "trader_4"]
+  ]);
+}
+
+function hasWord(sentence, word) {
+  var words = sentence.split(" ");
+  return words.indexOf(word) !== -1;
 }
 
 function parseVoiceCommand(rawTranscript, forcedTraderIdx) {
@@ -775,52 +808,59 @@ function parseVoiceCommand(rawTranscript, forcedTraderIdx) {
   var traderIdx = typeof forcedTraderIdx === "number" ? forcedTraderIdx : null;
 
   if (traderIdx === null) {
-    if (/\btrader_1\b/.test(clean)) traderIdx = 0;
-    else if (/\btrader_2\b/.test(clean)) traderIdx = 1;
-    else if (/\btrader_3\b/.test(clean)) traderIdx = 2;
-    else if (/\btrader_4\b/.test(clean)) traderIdx = 3;
+    if (hasWord(clean, "trader_1")) traderIdx = 0;
+    else if (hasWord(clean, "trader_2")) traderIdx = 1;
+    else if (hasWord(clean, "trader_3")) traderIdx = 2;
+    else if (hasWord(clean, "trader_4")) traderIdx = 3;
   }
 
-  if (/\b(clear|reset|traded|done|empty)\b/.test(clean) && traderIdx !== null) {
+  if (
+    traderIdx !== null &&
+    (hasWord(clean, "clear") || hasWord(clean, "reset") || hasWord(clean, "traded") || hasWord(clean, "done") || hasWord(clean, "empty"))
+  ) {
     clearTrader(traderIdx);
     return "Cleared Trader " + (traderIdx + 1) + ' (heard: "' + rawTranscript + '")';
   }
 
   var detectedTier = "Default";
   for (var t = 0; t < TIERS.length; t++) {
-    var reTier = new RegExp("\\b" + TIERS[t].toLowerCase() + "\\b");
-    if (reTier.test(clean)) {
+    if (hasWord(clean, TIERS[t].toLowerCase())) {
       detectedTier = TIERS[t];
       break;
     }
   }
 
-  var remainder = clean
-    .replace(/\b(trader_1|trader_2|trader_3|trader_4|trader)\b/g, " ")
-    .replace(/\b(default|gold|diamond|rainbow|beskar|galactic)\b/g, " ")
-    .replace(/\b(replace|change|update|set|put|make|with|to|for|needs|need|want|wants|is|now)\b/g, " ")
-    .replace(/\b(1|2|3|4|one|two|three|four)\b/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  var stripWords = [
+    "trader_1", "trader_2", "trader_3", "trader_4", "trader",
+    "default", "gold", "diamond", "rainbow", "beskar", "galactic",
+    "replace", "change", "update", "set", "put", "make", "with", "to", "for",
+    "needs", "need", "want", "wants", "is", "now",
+    "1", "2", "3", "4", "one", "two", "three", "four"
+  ];
+
+  var remWords = clean.split(" ").filter(function (w) {
+    return w.length > 0 && stripWords.indexOf(w) === -1;
+  });
+  var normRem = remWords.join(" ");
+  var compactRem = remWords.join("");
 
   var allDroids = getAllDroids().slice().sort(function (a, b) {
     return b.name.length - a.name.length;
   });
 
   var matchedDroid = null;
-  var normRem = remainder.replace(/[^a-z0-9\s]/g, "").trim();
-  var compactRem = normRem.replace(/\s+/g, "");
 
   for (var i = 0; i < allDroids.length; i++) {
     var dName = allDroids[i].name;
-    var normDroid = dName.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
-    var compactDroid = normDroid.replace(/\s+/g, "");
-    var reDroid = normDroid ? new RegExp("\\b" + normDroid.replace(/\s+/g, "\\s+") + "\\b") : null;
+    var normDroid = cleanAlphaNum(dName);
+    var compactDroid = normDroid.split(" ").join("");
+
+    if (!normDroid) continue;
 
     if (
       normRem === normDroid ||
       compactRem === compactDroid ||
-      (normRem.length > 0 && reDroid && reDroid.test(normRem)) ||
+      (normRem.length > 0 && (" " + normRem + " ").indexOf(" " + normDroid + " ") !== -1) ||
       (compactRem.length >= 2 && compactDroid.length >= 2 && compactRem.indexOf(compactDroid) !== -1)
     ) {
       matchedDroid = dName;
@@ -830,8 +870,8 @@ function parseVoiceCommand(rawTranscript, forcedTraderIdx) {
 
   if (!matchedDroid && normRem.length >= 2) {
     for (var j = 0; j < allDroids.length; j++) {
-      var firstWord = allDroids[j].name.toLowerCase().split(/[\s-]/)[0];
-      if (firstWord.length >= 3 && (normRem === firstWord || normRem.indexOf(firstWord) === 0)) {
+      var firstWord = cleanAlphaNum(allDroids[j].name).split(" ")[0];
+      if (firstWord && firstWord.length >= 3 && (normRem === firstWord || normRem.indexOf(firstWord) === 0)) {
         matchedDroid = allDroids[j].name;
         break;
       }
@@ -852,7 +892,7 @@ function parseVoiceCommand(rawTranscript, forcedTraderIdx) {
     return "Trader " + (targetIdx + 1) + " → " + matchedDroid + " (" + detectedTier + ') [heard: "' + rawTranscript + '"]';
   }
 
-  return 'No match for "' + (remainder || rawTranscript) + '" (heard: "' + rawTranscript + '")';
+  return 'No match for "' + (normRem || rawTranscript) + '" (heard: "' + rawTranscript + '")';
 }
 
 function startVoice(forcedTraderIdx) {
@@ -925,7 +965,6 @@ function speakTraders() {
 renderTraders();
 renderWatchlist();
 renderDirectory();
-document.getElementById("heardText").textContent = "Ready (v1.006)";
 </script>
 </body>
 </html>
