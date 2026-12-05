@@ -313,14 +313,14 @@
     <div>
       <h1>
         Cantina Trader Tracker
-        <span class="badge-ver">v1.007</span>
+        <span class="badge-ver">v1.008</span>
         <span class="badge-count" id="droidCountBadge">114 Droids</span>
       </h1>
     </div>
     <div class="voice-bar">
-      <button id="globalMicBtn" class="btn-mic" onclick="startVoice()">🎤 Voice Command</button>
-      <button onclick="speakTraders()">🔊 Read Traders</button>
-      <button onclick="addCustomDroidPrompt()">+ Add Droid</button>
+      <button id="globalMicBtn" class="btn-mic" type="button">🎤 Voice Command</button>
+      <button id="readTradersBtn" type="button">🔊 Read Traders</button>
+      <button id="addDroidBtn" type="button">+ Add Droid</button>
     </div>
   </header>
 
@@ -342,8 +342,8 @@
 
   <h2 class="section-title">All Droids Directory</h2>
   <div class="browser-controls">
-    <input type="text" id="searchInput" placeholder="Search droid name (e.g., DRK, B2EMO, R2)..." oninput="renderDirectory()" />
-    <select id="rarityFilter" onchange="renderDirectory()">
+    <input type="text" id="searchInput" placeholder="Search droid name (e.g., DRK, B2EMO, R2)..." />
+    <select id="rarityFilter">
       <option value="ALL">All Rarities</option>
       <option value="Common">Common</option>
       <option value="Rare">Rare</option>
@@ -356,615 +356,455 @@
   <div class="droid-grid" id="droidGrid"></div>
 
 <script>
-var TIERS = ["Default", "Gold", "Diamond", "Rainbow", "Beskar", "Galactic"];
+(function () {
+  var TIERS = ["Default", "Gold", "Diamond", "Rainbow", "Beskar", "Galactic"];
 
-var TIER_COLORS = {
-  Default: "#8b949e",
-  Gold: "#eab308",
-  Diamond: "#38bdf8",
-  Rainbow: "#ec4899",
-  Beskar: "#cbd5e1",
-  Galactic: "#a855f7"
-};
+  var TIER_COLORS = {
+    Default: "#8b949e",
+    Gold: "#eab308",
+    Diamond: "#38bdf8",
+    Rainbow: "#ec4899",
+    Beskar: "#cbd5e1",
+    Galactic: "#a855f7"
+  };
 
-var RARITY_COLORS = {
-  Common: "#9ca3af",
-  Rare: "#3b82f6",
-  Epic: "#a855f7",
-  Legendary: "#f59e0b",
-  Mythic: "#ef4444",
-  Iconic: "#10b981"
-};
+  var RARITY_COLORS = {
+    Common: "#9ca3af",
+    Rare: "#3b82f6",
+    Epic: "#a855f7",
+    Legendary: "#f59e0b",
+    Mythic: "#ef4444",
+    Iconic: "#10b981"
+  };
 
-var BASE_DROIDS = [
-  { name: "B1 Battle", rarity: "Common" },
-  { name: "CB", rarity: "Common" },
-  { name: "DRK-1 Probe", rarity: "Common" },
-  { name: "Gonk", rarity: "Common" },
-  { name: "ID10", rarity: "Common" },
-  { name: "Imperial Probe", rarity: "Common" },
-  { name: "ION Probe", rarity: "Common" },
-  { name: "LFT-3R", rarity: "Common" },
-  { name: "Mouse", rarity: "Common" },
-  { name: "Pit", rarity: "Common" },
-  { name: "Quad Sentry", rarity: "Common" },
-  { name: "R3", rarity: "Common" },
-  { name: "R5", rarity: "Common" },
-  { name: "R8", rarity: "Common" },
+  var BASE_DROIDS = [
+    { name: "B1 Battle", rarity: "Common" },
+    { name: "CB", rarity: "Common" },
+    { name: "DRK-1 Probe", rarity: "Common" },
+    { name: "Gonk", rarity: "Common" },
+    { name: "ID10", rarity: "Common" },
+    { name: "Imperial Probe", rarity: "Common" },
+    { name: "ION Probe", rarity: "Common" },
+    { name: "LFT-3R", rarity: "Common" },
+    { name: "Mouse", rarity: "Common" },
+    { name: "Pit", rarity: "Common" },
+    { name: "Quad Sentry", rarity: "Common" },
+    { name: "R3", rarity: "Common" },
+    { name: "R5", rarity: "Common" },
+    { name: "R8", rarity: "Common" },
 
-  { name: "2BB", rarity: "Rare" },
-  { name: "A-LT", rarity: "Rare" },
-  { name: "ARG", rarity: "Rare" },
-  { name: "B-U4D", rarity: "Rare" },
-  { name: "B1 Security", rarity: "Rare" },
-  { name: "Bal-Core", rarity: "Rare" },
-  { name: "BDX Explorer", rarity: "Rare" },
-  { name: "BTL-R", rarity: "Rare" },
-  { name: "EG-58", rarity: "Rare" },
-  { name: "HOV-R", rarity: "Rare" },
-  { name: "NAV-EX", rarity: "Rare" },
-  { name: "R4", rarity: "Rare" },
-  { name: "R9", rarity: "Rare" },
-  { name: "Roll-R", rarity: "Rare" },
-  { name: "SA-5", rarity: "Rare" },
-  { name: "Senate Hovercam", rarity: "Rare" },
-  { name: "Vect-Arm", rarity: "Rare" },
-  { name: "WHL-EX", rarity: "Rare" },
-  { name: "ZRO-TEC", rarity: "Rare" },
+    { name: "2BB", rarity: "Rare" },
+    { name: "A-LT", rarity: "Rare" },
+    { name: "ARG", rarity: "Rare" },
+    { name: "B-U4D", rarity: "Rare" },
+    { name: "B1 Security", rarity: "Rare" },
+    { name: "Bal-Core", rarity: "Rare" },
+    { name: "BDX Explorer", rarity: "Rare" },
+    { name: "BTL-R", rarity: "Rare" },
+    { name: "EG-58", rarity: "Rare" },
+    { name: "HOV-R", rarity: "Rare" },
+    { name: "NAV-EX", rarity: "Rare" },
+    { name: "R4", rarity: "Rare" },
+    { name: "R9", rarity: "Rare" },
+    { name: "Roll-R", rarity: "Rare" },
+    { name: "SA-5", rarity: "Rare" },
+    { name: "Senate Hovercam", rarity: "Rare" },
+    { name: "Vect-Arm", rarity: "Rare" },
+    { name: "WHL-EX", rarity: "Rare" },
+    { name: "ZRO-TEC", rarity: "Rare" },
 
-  { name: "AMP Walker", rarity: "Epic" },
-  { name: "ARM-CORE", rarity: "Epic" },
-  { name: "B1 Heavy", rarity: "Epic" },
-  { name: "B2 Heavy", rarity: "Epic" },
-  { name: "B2 Super", rarity: "Epic" },
-  { name: "BB", rarity: "Epic" },
-  { name: "BI-Bit", rarity: "Epic" },
-  { name: "EGL", rarity: "Epic" },
-  { name: "Groundmech", rarity: "Epic" },
-  { name: "Gunrunner", rarity: "Epic" },
-  { name: "Haul-R", rarity: "Epic" },
-  { name: "KT", rarity: "Epic" },
-  { name: "Lng-Shot", rarity: "Epic" },
-  { name: "LO", rarity: "Epic" },
-  { name: "LOM", rarity: "Epic" },
-  { name: "MPH", rarity: "Epic" },
-  { name: "N-UL", rarity: "Epic" },
-  { name: "OPT-AR", rarity: "Epic" },
-  { name: "Opti-Pod", rarity: "Epic" },
-  { name: "Orb-Walker", rarity: "Epic" },
-  { name: "R2", rarity: "Epic" },
-  { name: "R6", rarity: "Epic" },
-  { name: "SCRP-R", rarity: "Epic" },
-  { name: "Sen-Tri", rarity: "Epic" },
-  { name: "STRD-3", rarity: "Epic" },
-  { name: "Strike-Orb", rarity: "Epic" },
-  { name: "Trak-R", rarity: "Epic" },
-  { name: "Util-Tec", rarity: "Epic" },
+    { name: "AMP Walker", rarity: "Epic" },
+    { name: "ARM-CORE", rarity: "Epic" },
+    { name: "B1 Heavy", rarity: "Epic" },
+    { name: "B2 Heavy", rarity: "Epic" },
+    { name: "B2 Super", rarity: "Epic" },
+    { name: "BB", rarity: "Epic" },
+    { name: "BI-Bit", rarity: "Epic" },
+    { name: "EGL", rarity: "Epic" },
+    { name: "Groundmech", rarity: "Epic" },
+    { name: "Gunrunner", rarity: "Epic" },
+    { name: "Haul-R", rarity: "Epic" },
+    { name: "KT", rarity: "Epic" },
+    { name: "Lng-Shot", rarity: "Epic" },
+    { name: "LO", rarity: "Epic" },
+    { name: "LOM", rarity: "Epic" },
+    { name: "MPH", rarity: "Epic" },
+    { name: "N-UL", rarity: "Epic" },
+    { name: "OPT-AR", rarity: "Epic" },
+    { name: "Opti-Pod", rarity: "Epic" },
+    { name: "Orb-Walker", rarity: "Epic" },
+    { name: "R2", rarity: "Epic" },
+    { name: "R6", rarity: "Epic" },
+    { name: "SCRP-R", rarity: "Epic" },
+    { name: "Sen-Tri", rarity: "Epic" },
+    { name: "STRD-3", rarity: "Epic" },
+    { name: "Strike-Orb", rarity: "Epic" },
+    { name: "Trak-R", rarity: "Epic" },
+    { name: "Util-Tec", rarity: "Epic" },
 
-  { name: "B2-RP", rarity: "Legendary" },
-  { name: "BB9", rarity: "Legendary" },
-  { name: "Cyclo-Grav", rarity: "Legendary" },
-  { name: "FUS-3", rarity: "Legendary" },
-  { name: "HV-EE", rarity: "Legendary" },
-  { name: "JO9-4MN", rarity: "Legendary" },
-  { name: "Mecha-Droid", rarity: "Legendary" },
-  { name: "Mono-Wlkr", rarity: "Legendary" },
-  { name: "Opti-Strk", rarity: "Legendary" },
-  { name: "ORB-XL", rarity: "Legendary" },
-  { name: "PLNK", rarity: "Legendary" },
-  { name: "Proto-Roller", rarity: "Legendary" },
-  { name: "PZ", rarity: "Legendary" },
-  { name: "QIK-BIT", rarity: "Legendary" },
-  { name: "R7", rarity: "Legendary" },
-  { name: "RO-TOR", rarity: "Legendary" },
-  { name: "Tor-Q", rarity: "Legendary" },
+    { name: "B2-RP", rarity: "Legendary" },
+    { name: "BB9", rarity: "Legendary" },
+    { name: "Cyclo-Grav", rarity: "Legendary" },
+    { name: "FUS-3", rarity: "Legendary" },
+    { name: "HV-EE", rarity: "Legendary" },
+    { name: "JO9-4MN", rarity: "Legendary" },
+    { name: "Mecha-Droid", rarity: "Legendary" },
+    { name: "Mono-Wlkr", rarity: "Legendary" },
+    { name: "Opti-Strk", rarity: "Legendary" },
+    { name: "ORB-XL", rarity: "Legendary" },
+    { name: "PLNK", rarity: "Legendary" },
+    { name: "Proto-Roller", rarity: "Legendary" },
+    { name: "PZ", rarity: "Legendary" },
+    { name: "QIK-BIT", rarity: "Legendary" },
+    { name: "R7", rarity: "Legendary" },
+    { name: "RO-TOR", rarity: "Legendary" },
+    { name: "Tor-Q", rarity: "Legendary" },
 
-  { name: "AX-L", rarity: "Mythic" },
-  { name: "AXI-POD", rarity: "Mythic" },
-  { name: "Cyclens", rarity: "Mythic" },
-  { name: "Drft-R", rarity: "Mythic" },
-  { name: "ECG", rarity: "Mythic" },
-  { name: "IG", rarity: "Mythic" },
-  { name: "KL-NK", rarity: "Mythic" },
-  { name: "KX", rarity: "Mythic" },
-  { name: "Lep", rarity: "Mythic" },
-  { name: "Loadlifter", rarity: "Mythic" },
-  { name: "LOW-MO", rarity: "Mythic" },
-  { name: "LUG-G", rarity: "Mythic" },
-  { name: "Mo-Trak", rarity: "Mythic" },
-  { name: "MO-TRO", rarity: "Mythic" },
-  { name: "RIC", rarity: "Mythic" },
-  { name: "RIC-1200", rarity: "Mythic" },
-  { name: "RIV-3T", rarity: "Mythic" },
-  { name: "SKM-MR", rarity: "Mythic" },
-  { name: "Snow Mouse", rarity: "Mythic" },
-  { name: "SRV-O", rarity: "Mythic" },
-  { name: "TDA", rarity: "Mythic" },
-  { name: "Tri-Tek", rarity: "Mythic" },
-  { name: "X-ONK", rarity: "Mythic" },
+    { name: "AX-L", rarity: "Mythic" },
+    { name: "AXI-POD", rarity: "Mythic" },
+    { name: "Cyclens", rarity: "Mythic" },
+    { name: "Drft-R", rarity: "Mythic" },
+    { name: "ECG", rarity: "Mythic" },
+    { name: "IG", rarity: "Mythic" },
+    { name: "KL-NK", rarity: "Mythic" },
+    { name: "KX", rarity: "Mythic" },
+    { name: "Lep", rarity: "Mythic" },
+    { name: "Loadlifter", rarity: "Mythic" },
+    { name: "LOW-MO", rarity: "Mythic" },
+    { name: "LUG-G", rarity: "Mythic" },
+    { name: "Mo-Trak", rarity: "Mythic" },
+    { name: "MO-TRO", rarity: "Mythic" },
+    { name: "RIC", rarity: "Mythic" },
+    { name: "RIC-1200", rarity: "Mythic" },
+    { name: "RIV-3T", rarity: "Mythic" },
+    { name: "SKM-MR", rarity: "Mythic" },
+    { name: "Snow Mouse", rarity: "Mythic" },
+    { name: "SRV-O", rarity: "Mythic" },
+    { name: "TDA", rarity: "Mythic" },
+    { name: "Tri-Tek", rarity: "Mythic" },
+    { name: "X-ONK", rarity: "Mythic" },
 
-  { name: "B2EMO", rarity: "Iconic" },
-  { name: "B2 Mercenary", rarity: "Iconic" },
-  { name: "BB-8", rarity: "Iconic" },
-  { name: "C-3PO", rarity: "Iconic" },
-  { name: "CB-23", rarity: "Iconic" },
-  { name: "Chopper", rarity: "Iconic" },
-  { name: "D-O", rarity: "Iconic" },
-  { name: "DJ R-3X", rarity: "Iconic" },
-  { name: "IG-11 Marshal", rarity: "Iconic" },
-  { name: "Mister Bones", rarity: "Iconic" },
-  { name: "R2-D2", rarity: "Iconic" },
-  { name: "Scourge Prime", rarity: "Iconic" },
-  { name: "WG-22", rarity: "Iconic" }
-];
+    { name: "B2EMO", rarity: "Iconic" },
+    { name: "B2 Mercenary", rarity: "Iconic" },
+    { name: "BB-8", rarity: "Iconic" },
+    { name: "C-3PO", rarity: "Iconic" },
+    { name: "CB-23", rarity: "Iconic" },
+    { name: "Chopper", rarity: "Iconic" },
+    { name: "D-O", rarity: "Iconic" },
+    { name: "DJ R-3X", rarity: "Iconic" },
+    { name: "IG-11 Marshal", rarity: "Iconic" },
+    { name: "Mister Bones", rarity: "Iconic" },
+    { name: "R2-D2", rarity: "Iconic" },
+    { name: "Scourge Prime", rarity: "Iconic" },
+    { name: "WG-22", rarity: "Iconic" }
+  ];
 
-function escHtml(s) {
-  return String(s == null ? "" : s)
-    .split("&").join("&")
-    .split('"').join(""")
-    .split("<").join("<")
-    .split(">").join(">");
-}
-
-function loadJson(key, fallback) {
-  try {
-    var v = localStorage.getItem(key);
-    return v ? JSON.parse(v) : fallback;
-  } catch (e) {
-    return fallback;
+  function loadJson(key, fallback) {
+    try {
+      var v = localStorage.getItem(key);
+      return v ? JSON.parse(v) : fallback;
+    } catch (e) {
+      return fallback;
+    }
   }
-}
 
-var customDroids = loadJson("dt_custom_droids", []);
-if (!Array.isArray(customDroids)) customDroids = [];
+  var customDroids = loadJson("dt_custom_droids", []);
+  if (!Array.isArray(customDroids)) customDroids = [];
 
-var traders = loadJson("dt_traders", [
-  { droid: "", tier: "Default", note: "" },
-  { droid: "", tier: "Default", note: "" },
-  { droid: "", tier: "Default", note: "" },
-  { droid: "", tier: "Default", note: "" }
-]);
-if (!Array.isArray(traders) || traders.length !== 4) {
-  traders = [
+  var traders = loadJson("dt_traders", [
     { droid: "", tier: "Default", note: "" },
     { droid: "", tier: "Default", note: "" },
     { droid: "", tier: "Default", note: "" },
     { droid: "", tier: "Default", note: "" }
-  ];
-}
-
-var watchlist = loadJson("dt_watchlist", []);
-if (!Array.isArray(watchlist)) watchlist = [];
-
-function getAllDroids() {
-  return BASE_DROIDS.concat(customDroids).sort(function (a, b) {
-    return a.name.localeCompare(b.name);
-  });
-}
-
-function saveState() {
-  try {
-    localStorage.setItem("dt_custom_droids", JSON.stringify(customDroids));
-    localStorage.setItem("dt_traders", JSON.stringify(traders));
-    localStorage.setItem("dt_watchlist", JSON.stringify(watchlist));
-  } catch (e) {}
-}
-
-function renderTraders() {
-  var grid = document.getElementById("tradersGrid");
-  var allDroids = getAllDroids();
-  var badge = document.getElementById("droidCountBadge");
-  if (badge) badge.textContent = allDroids.length + " Droids";
-
-  var html = "";
-  for (var idx = 0; idx < 4; idx++) {
-    var t = traders[idx] || { droid: "", tier: "Default", note: "" };
-    var droidName = t.droid || "";
-    var tierName = TIERS.indexOf(t.tier) !== -1 ? t.tier : "Default";
-    var noteVal = t.note || "";
-    var droidObj = null;
-    for (var k = 0; k < allDroids.length; k++) {
-      if (allDroids[k].name === droidName) {
-        droidObj = allDroids[k];
-        break;
-      }
-    }
-    var rarityColor = droidObj ? RARITY_COLORS[droidObj.rarity] : "var(--border)";
-    var tierColor = TIER_COLORS[tierName] || "#8b949e";
-
-    var opts = '<option value="">-- Select Droid --</option>';
-    for (var m = 0; m < allDroids.length; m++) {
-      var dn = allDroids[m].name;
-      var sel = dn === droidName ? " selected" : "";
-      opts += '<option value="' + escHtml(dn) + '"' + sel + '>' + escHtml(dn) + " (" + escHtml(allDroids[m].rarity) + ")</option>";
-    }
-
-    var tierOpts = "";
-    for (var p = 0; p < TIERS.length; p++) {
-      var tr = TIERS[p];
-      var tsel = tr === tierName ? " selected" : "";
-      tierOpts += '<option value="' + tr + '"' + tsel + '>' + tr + "</option>";
-    }
-
-    var pillContent = droidName
-      ? "<span><strong>" + escHtml(droidName) + '</strong></span><span class="tier-badge" style="color:' + tierColor + "; border: 1px solid " + tierColor + '">' + escHtml(tierName) + "</span>"
-      : "<span>No droid assigned</span>";
-
-    html +=
-      '<div class="trader-card">' +
-        '<div class="trader-header">' +
-          '<span class="trader-label">TRADER ' + (idx + 1) + "</span>" +
-          '<div class="trader-actions">' +
-            "<button class='icon-btn' onclick='startVoice(" + idx + ")'>🎤</button>" +
-            "<button class='icon-btn btn-traded' onclick='clearTrader(" + idx + ")'>✓ Traded</button>" +
-          "</div>" +
-        "</div>" +
-        '<div class="active-pill ' + (droidName ? "" : "empty") + '" style="border-left-color: ' + rarityColor + '">' + pillContent + "</div>" +
-        "<select onchange=\"updateTrader(" + idx + ", 'droid', this.value)\">" + opts + "</select>" +
-        "<select onchange=\"updateTrader(" + idx + ", 'tier', this.value)\">" + tierOpts + "</select>" +
-        '<input type="text" placeholder="Optional note..." value="' + escHtml(noteVal) + '" oninput="updateTrader(' + idx + ", 'note', this.value)\" />" +
-      "</div>";
-  }
-  grid.innerHTML = html;
-}
-
-function updateTrader(idx, field, val) {
-  if (!traders[idx]) traders[idx] = { droid: "", tier: "Default", note: "" };
-  traders[idx][field] = val;
-  saveState();
-  renderTraders();
-}
-
-function clearTrader(idx) {
-  traders[idx] = { droid: "", tier: "Default", note: "" };
-  saveState();
-  renderTraders();
-}
-
-function addToWatchlist(droidName) {
-  watchlist.push({ droid: droidName, tier: "Default", note: "" });
-  saveState();
-  renderWatchlist();
-}
-
-function updateWatch(idx, field, val) {
-  if (!watchlist[idx]) return;
-  watchlist[idx][field] = val;
-  saveState();
-}
-
-function removeWatch(idx) {
-  watchlist.splice(idx, 1);
-  saveState();
-  renderWatchlist();
-}
-
-function renderWatchlist() {
-  var container = document.getElementById("watchlistItems");
-  var emptyMsg = document.getElementById("emptyWatchMsg");
-  emptyMsg.style.display = watchlist.length ? "none" : "block";
-
-  var html = "";
-  for (var idx = 0; idx < watchlist.length; idx++) {
-    var item = watchlist[idx];
-    var tierName = TIERS.indexOf(item.tier) !== -1 ? item.tier : "Default";
-    var tierOpts = "";
-    for (var p = 0; p < TIERS.length; p++) {
-      var tr = TIERS[p];
-      tierOpts += '<option value="' + tr + '"' + (tr === tierName ? " selected" : "") + ">" + tr + "</option>";
-    }
-    html +=
-      '<div class="watch-row">' +
-        "<strong>" + escHtml(item.droid) + "</strong>" +
-        "<select onchange=\"updateWatch(" + idx + ", 'tier', this.value)\">" + tierOpts + "</select>" +
-        '<input type="text" placeholder="What do you need this for? (e.g., Fusion, Rebirth)" value="' + escHtml(item.note || "") + '" oninput="updateWatch(' + idx + ", 'note', this.value)\" />" +
-        "<button class='icon-btn' style='color:var(--danger)' onclick='removeWatch(" + idx + ")'>✕</button>" +
-      "</div>";
-  }
-  container.innerHTML = html;
-}
-
-function renderDirectory() {
-  var q = document.getElementById("searchInput").value.trim().toLowerCase();
-  var rar = document.getElementById("rarityFilter").value;
-  var grid = document.getElementById("droidGrid");
-  var all = getAllDroids();
-
-  var html = "";
-  for (var i = 0; i < all.length; i++) {
-    var d = all[i];
-    var matchName = d.name.toLowerCase().indexOf(q) !== -1;
-    var matchRar = rar === "ALL" || d.rarity === rar;
-    if (!matchName || !matchRar) continue;
-
-    var safeJs = encodeURIComponent(d.name);
-    html +=
-      '<div class="droid-chip" data-rarity="' + escHtml(d.rarity) + '">' +
-        '<div class="droid-name">' + escHtml(d.name) + "</div>" +
-        '<div class="droid-meta">' + escHtml(d.rarity) + "</div>" +
-        '<div class="chip-btns">' +
-          "<button onclick=\"assignQuickEncoded(0, '" + safeJs + "')\">T1</button>" +
-          "<button onclick=\"assignQuickEncoded(1, '" + safeJs + "')\">T2</button>" +
-          "<button onclick=\"assignQuickEncoded(2, '" + safeJs + "')\">T3</button>" +
-          "<button onclick=\"assignQuickEncoded(3, '" + safeJs + "')\">T4</button>" +
-          "<button onclick=\"addWatchEncoded('" + safeJs + "')\">+Watch</button>" +
-        "</div>" +
-      "</div>";
-  }
-  grid.innerHTML = html;
-}
-
-function assignQuickEncoded(traderIdx, encName) {
-  var name = decodeURIComponent(encName);
-  if (!traders[traderIdx]) traders[traderIdx] = { droid: "", tier: "Default", note: "" };
-  traders[traderIdx].droid = name;
-  saveState();
-  renderTraders();
-}
-
-function addWatchEncoded(encName) {
-  addToWatchlist(decodeURIComponent(encName));
-}
-
-function addCustomDroidPrompt() {
-  var name = prompt("Enter new Droid Name:");
-  if (!name || !name.trim()) return;
-  var rarity = prompt("Enter Rarity (Common, Rare, Epic, Legendary, Mythic, Iconic):", "Epic") || "Epic";
-  customDroids.push({ name: name.trim(), rarity: rarity.trim() });
-  saveState();
-  renderTraders();
-  renderDirectory();
-}
-
-function cleanAlphaNum(s) {
-  var out = "";
-  var lower = String(s || "").toLowerCase();
-  for (var i = 0; i < lower.length; i++) {
-    var ch = lower.charAt(i);
-    if ((ch >= "a" && ch <= "z") || (ch >= "0" && ch <= "9") || ch === " ") {
-      out += ch;
-    } else {
-      out += " ";
-    }
-  }
-  return out.split(" ").filter(function (w) { return w.length > 0; }).join(" ");
-}
-
-function replacePhraseList(text, pairs) {
-  var out = " " + text + " ";
-  for (var i = 0; i < pairs.length; i++) {
-    var from = " " + pairs[i][0] + " ";
-    var to = " " + pairs[i][1] + " ";
-    while (out.indexOf(from) !== -1) {
-      out = out.split(from).join(to);
-    }
-  }
-  return out.split(" ").filter(function (w) { return w.length > 0; }).join(" ");
-}
-
-function normalizeSpeech(str) {
-  var base = cleanAlphaNum(str);
-  return replacePhraseList(base, [
-    ["dark one", "drk 1 probe"],
-    ["drk one", "drk 1 probe"],
-    ["d r k 1", "drk 1 probe"],
-    ["drk", "drk 1 probe"],
-    ["b two emo", "b2emo"],
-    ["b2 emo", "b2emo"],
-    ["b to emo", "b2emo"],
-    ["be too emo", "b2emo"],
-    ["be 2 emo", "b2emo"],
-    ["bemo", "b2emo"],
-    ["b two mercenary", "b2 mercenary"],
-    ["b2 mercenary", "b2 mercenary"],
-    ["b to mercenary", "b2 mercenary"],
-    ["be 2 mercenary", "b2 mercenary"],
-    ["artoo detoo", "r2 d2"],
-    ["r two d two", "r2 d2"],
-    ["r 2 d 2", "r2 d2"],
-    ["artoo", "r2"],
-    ["r two", "r2"],
-    ["r 2", "r2"],
-    ["see three pee oh", "c 3po"],
-    ["c three p o", "c 3po"],
-    ["c 3 p o", "c 3po"],
-    ["bb eight", "bb8"],
-    ["b b 8", "bb8"],
-    ["bb nine", "bb9"],
-    ["b b 9", "bb9"],
-    ["ig eleven", "ig 11 marshal"],
-    ["ig 11", "ig 11 marshal"],
-    ["i g 11", "ig 11 marshal"],
-    ["dj rex", "dj r 3x"],
-    ["d j rex", "dj r 3x"],
-    ["dj r 3 x", "dj r 3x"],
-    ["gong", "gonk"],
-    ["mous", "mouse"],
-    ["trader 1", "trader_1"],
-    ["trader one", "trader_1"],
-    ["trader won", "trader_1"],
-    ["trader 2", "trader_2"],
-    ["trader two", "trader_2"],
-    ["trader to", "trader_2"],
-    ["trader too", "trader_2"],
-    ["trader 3", "trader_3"],
-    ["trader three", "trader_3"],
-    ["trader tree", "trader_3"],
-    ["trader free", "trader_3"],
-    ["trader 4", "trader_4"],
-    ["trader four", "trader_4"],
-    ["trader for", "trader_4"],
-    ["trader fore", "trader_4"]
   ]);
-}
-
-function hasWord(sentence, word) {
-  var words = sentence.split(" ");
-  return words.indexOf(word) !== -1;
-}
-
-function parseVoiceCommand(rawTranscript, forcedTraderIdx) {
-  var clean = normalizeSpeech(rawTranscript);
-  var traderIdx = typeof forcedTraderIdx === "number" ? forcedTraderIdx : null;
-
-  if (traderIdx === null) {
-    if (hasWord(clean, "trader_1")) traderIdx = 0;
-    else if (hasWord(clean, "trader_2")) traderIdx = 1;
-    else if (hasWord(clean, "trader_3")) traderIdx = 2;
-    else if (hasWord(clean, "trader_4")) traderIdx = 3;
+  if (!Array.isArray(traders) || traders.length !== 4) {
+    traders = [
+      { droid: "", tier: "Default", note: "" },
+      { droid: "", tier: "Default", note: "" },
+      { droid: "", tier: "Default", note: "" },
+      { droid: "", tier: "Default", note: "" }
+    ];
   }
 
-  if (
-    traderIdx !== null &&
-    (hasWord(clean, "clear") || hasWord(clean, "reset") || hasWord(clean, "traded") || hasWord(clean, "done") || hasWord(clean, "empty"))
-  ) {
-    clearTrader(traderIdx);
-    return "Cleared Trader " + (traderIdx + 1) + ' (heard: "' + rawTranscript + '")';
+  var watchlist = loadJson("dt_watchlist", []);
+  if (!Array.isArray(watchlist)) watchlist = [];
+
+  function getAllDroids() {
+    return BASE_DROIDS.concat(customDroids).sort(function (a, b) {
+      return a.name.localeCompare(b.name);
+    });
   }
 
-  var detectedTier = "Default";
-  for (var t = 0; t < TIERS.length; t++) {
-    if (hasWord(clean, TIERS[t].toLowerCase())) {
-      detectedTier = TIERS[t];
-      break;
+  function saveState() {
+    try {
+      localStorage.setItem("dt_custom_droids", JSON.stringify(customDroids));
+      localStorage.setItem("dt_traders", JSON.stringify(traders));
+      localStorage.setItem("dt_watchlist", JSON.stringify(watchlist));
+    } catch (e) {}
+  }
+
+  function setStatus(text, isStrong) {
+    var el = document.getElementById("heardText");
+    if (!el) return;
+    el.textContent = "";
+    if (isStrong) {
+      var st = document.createElement("strong");
+      st.textContent = text;
+      el.appendChild(st);
+    } else {
+      el.textContent = text;
     }
   }
 
-  var stripWords = [
-    "trader_1", "trader_2", "trader_3", "trader_4", "trader",
-    "default", "gold", "diamond", "rainbow", "beskar", "galactic",
-    "replace", "change", "update", "set", "put", "make", "with", "to", "for",
-    "needs", "need", "want", "wants", "is", "now",
-    "1", "2", "3", "4", "one", "two", "three", "four"
-  ];
-
-  var remWords = clean.split(" ").filter(function (w) {
-    return w.length > 0 && stripWords.indexOf(w) === -1;
-  });
-  var normRem = remWords.join(" ");
-  var compactRem = remWords.join("");
-
-  var allDroids = getAllDroids().slice().sort(function (a, b) {
-    return b.name.length - a.name.length;
-  });
-
-  var matchedDroid = null;
-
-  for (var i = 0; i < allDroids.length; i++) {
-    var dName = allDroids[i].name;
-    var normDroid = cleanAlphaNum(dName);
-    var compactDroid = normDroid.split(" ").join("");
-
-    if (!normDroid) continue;
-
-    if (
-      normRem === normDroid ||
-      compactRem === compactDroid ||
-      (normRem.length > 0 && (" " + normRem + " ").indexOf(" " + normDroid + " ") !== -1) ||
-      (compactRem.length >= 2 && compactDroid.length >= 2 && compactRem.indexOf(compactDroid) !== -1)
-    ) {
-      matchedDroid = dName;
-      break;
-    }
-  }
-
-  if (!matchedDroid && normRem.length >= 2) {
-    for (var j = 0; j < allDroids.length; j++) {
-      var firstWord = cleanAlphaNum(allDroids[j].name).split(" ")[0];
-      if (firstWord && firstWord.length >= 3 && (normRem === firstWord || normRem.indexOf(firstWord) === 0)) {
-        matchedDroid = allDroids[j].name;
-        break;
-      }
-    }
-  }
-
-  if (matchedDroid) {
-    var emptyIdx = -1;
-    for (var e = 0; e < traders.length; e++) {
-      if (!traders[e].droid) { emptyIdx = e; break; }
-    }
-    var targetIdx = traderIdx !== null ? traderIdx : (emptyIdx !== -1 ? emptyIdx : 0);
-
-    traders[targetIdx].droid = matchedDroid;
-    traders[targetIdx].tier = detectedTier;
+  function clearTrader(idx) {
+    traders[idx] = { droid: "", tier: "Default", note: "" };
     saveState();
     renderTraders();
-    return "Trader " + (targetIdx + 1) + " → " + matchedDroid + " (" + detectedTier + ') [heard: "' + rawTranscript + '"]';
   }
 
-  return 'No match for "' + (normRem || rawTranscript) + '" (heard: "' + rawTranscript + '")';
-}
-
-function startVoice(forcedTraderIdx) {
-  var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) {
-    alert("Your browser does not support Speech Recognition. Try Chrome on Android or Safari on iPad.");
-    return;
+  function addToWatchlist(droidName) {
+    watchlist.push({ droid: droidName, tier: "Default", note: "" });
+    saveState();
+    renderWatchlist();
   }
 
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-  }
+  function renderTraders() {
+    var grid = document.getElementById("tradersGrid");
+    var allDroids = getAllDroids();
+    var badge = document.getElementById("droidCountBadge");
+    if (badge) badge.textContent = allDroids.length + " Droids";
+    grid.textContent = "";
 
-  var micBtn = document.getElementById("globalMicBtn");
-  var heardSpan = document.getElementById("heardText");
-  var recognition = new SpeechRecognition();
-  recognition.lang = "en-US";
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 3;
+    for (var idx = 0; idx < 4; idx++) {
+      (function (slotIndex) {
+        var t = traders[slotIndex] || { droid: "", tier: "Default", note: "" };
+        var droidName = t.droid || "";
+        var tierName = TIERS.indexOf(t.tier) !== -1 ? t.tier : "Default";
+        var noteVal = t.note || "";
 
-  micBtn.classList.add("listening");
-  micBtn.textContent = "Listening...";
-  heardSpan.textContent = typeof forcedTraderIdx === "number"
-    ? "Listening for Trader " + (forcedTraderIdx + 1) + "..."
-    : "Listening...";
+        var droidObj = null;
+        for (var k = 0; k < allDroids.length; k++) {
+          if (allDroids[k].name === droidName) {
+            droidObj = allDroids[k];
+            break;
+          }
+        }
+        var rarityColor = droidObj ? RARITY_COLORS[droidObj.rarity] : "var(--border)";
+        var tierColor = TIER_COLORS[tierName] || "#8b949e";
 
-  recognition.onresult = function (event) {
-    var res = event.results[0];
-    var bestFeedback = null;
-    var fallbackMsg = "";
+        var card = document.createElement("div");
+        card.className = "trader-card";
 
-    for (var i = 0; i < res.length; i++) {
-      var transcript = res[i].transcript;
-      var outcome = parseVoiceCommand(transcript, forcedTraderIdx);
-      if (outcome.indexOf("No match") !== 0) {
-        bestFeedback = outcome;
-        break;
-      }
-      if (!fallbackMsg) fallbackMsg = outcome;
+        var header = document.createElement("div");
+        header.className = "trader-header";
+
+        var label = document.createElement("span");
+        label.className = "trader-label";
+        label.textContent = "TRADER " + (slotIndex + 1);
+
+        var actions = document.createElement("div");
+        actions.className = "trader-actions";
+
+        var micBtn = document.createElement("button");
+        micBtn.type = "button";
+        micBtn.className = "icon-btn";
+        micBtn.title = "Voice set Trader " + (slotIndex + 1);
+        micBtn.textContent = "🎤";
+        micBtn.addEventListener("click", function () { startVoice(slotIndex); });
+
+        var tradedBtn = document.createElement("button");
+        tradedBtn.type = "button";
+        tradedBtn.className = "icon-btn btn-traded";
+        tradedBtn.title = "Mark Traded & Clear";
+        tradedBtn.textContent = "✓ Traded";
+        tradedBtn.addEventListener("click", function () { clearTrader(slotIndex); });
+
+        actions.appendChild(micBtn);
+        actions.appendChild(tradedBtn);
+        header.appendChild(label);
+        header.appendChild(actions);
+        card.appendChild(header);
+
+        var pill = document.createElement("div");
+        pill.className = "active-pill" + (droidName ? "" : " empty");
+        pill.style.borderLeftColor = rarityColor;
+        if (droidName) {
+          var nameSpan = document.createElement("span");
+          var strongName = document.createElement("strong");
+          strongName.textContent = droidName;
+          nameSpan.appendChild(strongName);
+
+          var tierBadge = document.createElement("span");
+          tierBadge.className = "tier-badge";
+          tierBadge.style.color = tierColor;
+          tierBadge.style.border = "1px solid " + tierColor;
+          tierBadge.textContent = tierName;
+
+          pill.appendChild(nameSpan);
+          pill.appendChild(tierBadge);
+        } else {
+          pill.textContent = "No droid assigned";
+        }
+        card.appendChild(pill);
+
+        var droidSelect = document.createElement("select");
+        var emptyOpt = document.createElement("option");
+        emptyOpt.value = "";
+        emptyOpt.textContent = "-- Select Droid --";
+        droidSelect.appendChild(emptyOpt);
+
+        for (var m = 0; m < allDroids.length; m++) {
+          var opt = document.createElement("option");
+          opt.value = allDroids[m].name;
+          opt.textContent = allDroids[m].name + " (" + allDroids[m].rarity + ")";
+          if (allDroids[m].name === droidName) opt.selected = true;
+          droidSelect.appendChild(opt);
+        }
+        droidSelect.addEventListener("change", function () {
+          traders[slotIndex].droid = droidSelect.value;
+          saveState();
+          renderTraders();
+        });
+        card.appendChild(droidSelect);
+
+        var tierSelect = document.createElement("select");
+        for (var p = 0; p < TIERS.length; p++) {
+          var topt = document.createElement("option");
+          topt.value = TIERS[p];
+          topt.textContent = TIERS[p];
+          if (TIERS[p] === tierName) topt.selected = true;
+          tierSelect.appendChild(topt);
+        }
+        tierSelect.addEventListener("change", function () {
+          traders[slotIndex].tier = tierSelect.value;
+          saveState();
+          renderTraders();
+        });
+        card.appendChild(tierSelect);
+
+        var noteInput = document.createElement("input");
+        noteInput.type = "text";
+        noteInput.placeholder = "Optional note...";
+        noteInput.value = noteVal;
+        noteInput.addEventListener("input", function () {
+          traders[slotIndex].note = noteInput.value;
+          saveState();
+        });
+        card.appendChild(noteInput);
+
+        grid.appendChild(card);
+      })(idx);
     }
-
-    heardSpan.innerHTML = "<strong>" + escHtml(bestFeedback || fallbackMsg) + "</strong>";
-  };
-
-  recognition.onerror = function (event) {
-    heardSpan.textContent = "Mic error: " + event.error;
-  };
-
-  recognition.onend = function () {
-    micBtn.classList.remove("listening");
-    micBtn.textContent = "🎤 Voice Command";
-  };
-
-  recognition.start();
-}
-
-function speakTraders() {
-  if (!("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  var lines = [];
-  for (var i = 0; i < traders.length; i++) {
-    var t = traders[i];
-    lines.push(t.droid ? ("Trader " + (i + 1) + " needs " + t.tier + " " + t.droid + ".") : ("Trader " + (i + 1) + " is empty."));
   }
-  var utter = new SpeechSynthesisUtterance(lines.join(" "));
-  utter.rate = 1.02;
-  window.speechSynthesis.speak(utter);
-}
 
-renderTraders();
-renderWatchlist();
-renderDirectory();
-</script>
-</body>
-</html>
+  function renderWatchlist() {
+    var container = document.getElementById("watchlistItems");
+    var emptyMsg = document.getElementById("emptyWatchMsg");
+    emptyMsg.style.display = watchlist.length ? "none" : "block";
+    container.textContent = "";
+
+    for (var idx = 0; idx < watchlist.length; idx++) {
+      (function (wIndex) {
+        var item = watchlist[wIndex];
+        var tierName = TIERS.indexOf(item.tier) !== -1 ? item.tier : "Default";
+
+        var row = document.createElement("div");
+        row.className = "watch-row";
+
+        var nameStrong = document.createElement("strong");
+        nameStrong.textContent = item.droid;
+        row.appendChild(nameStrong);
+
+        var tierSel = document.createElement("select");
+        for (var p = 0; p < TIERS.length; p++) {
+          var opt = document.createElement("option");
+          opt.value = TIERS[p];
+          opt.textContent = TIERS[p];
+          if (TIERS[p] === tierName) opt.selected = true;
+          tierSel.appendChild(opt);
+        }
+        tierSel.addEventListener("change", function () {
+          watchlist[wIndex].tier = tierSel.value;
+          saveState();
+        });
+        row.appendChild(tierSel);
+
+        var noteInp = document.createElement("input");
+        noteInp.type = "text";
+        noteInp.placeholder = "What do you need this for? (e.g., Fusion, Rebirth)";
+        noteInp.value = item.note || "";
+        noteInp.addEventListener("input", function () {
+          watchlist[wIndex].note = noteInp.value;
+          saveState();
+        });
+        row.appendChild(noteInp);
+
+        var delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "icon-btn";
+        delBtn.style.color = "var(--danger)";
+        delBtn.textContent = "✕";
+        delBtn.addEventListener("click", function () {
+          watchlist.splice(wIndex, 1);
+          saveState();
+          renderWatchlist();
+        });
+        row.appendChild(delBtn);
+
+        container.appendChild(row);
+      })(idx);
+    }
+  }
+
+  function renderDirectory() {
+    var q = document.getElementById("searchInput").value.trim().toLowerCase();
+    var rar = document.getElementById("rarityFilter").value;
+    var grid = document.getElementById("droidGrid");
+    var all = getAllDroids();
+    grid.textContent = "";
+
+    for (var i = 0; i < all.length; i++) {
+      var d = all[i];
+      var matchName = d.name.toLowerCase().indexOf(q) !== -1;
+      var matchRar = rar === "ALL" || d.rarity === rar;
+      if (!matchName || !matchRar) continue;
+
+      (function (droidItem) {
+        var chip = document.createElement("div");
+        chip.className = "droid-chip";
+        chip.setAttribute("data-rarity", droidItem.rarity);
+
+        var dName = document.createElement("div");
+        dName.className = "droid-name";
+        dName.textContent = droidItem.name;
+
+        var dMeta = document.createElement("div");
+        dMeta.className = "droid-meta";
+        dMeta.textContent = droidItem.rarity;
+
+        var btns = document.createElement("div");
+        btns.className = "chip-btns";
+
+        for (var tSlot = 0; tSlot < 4; tSlot++) {
+          (function (slotNum) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.textContent = "T" + (slotNum + 1);
+            b.addEventListener("click", function () {
+              traders[slotNum].droid = droidItem.name;
+              saveState();
+              renderTraders();
+            });
+            btns.appendChild(b);
+          })(tSlot);
+        }
+
+        var watchBtn = document.createElement("button");
+        watchBtn.type = "button";
+        watchBtn.textContent = "+Watch";
+        watchBtn.addEventListener("click", function () {
+          addToWatchlist(droidItem.name);
+        });
+        btns.appendChild(watchBtn);
+
+        chip.appendChild(dName);
