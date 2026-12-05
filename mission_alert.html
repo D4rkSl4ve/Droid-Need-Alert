@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>DroidTycoon — World Mission Alert (v1.000)</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Orbitron', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            space: {
+              950: '#060911',
+              900: '#0b101d',
+              800: '#121a2e',
+              700: '#1b2642',
+            },
+            holo: {
+              cyan: '#38bdf8',
+              blue: '#0284c7',
+              gold: '#facc15',
+              amber: '#f59e0b',
+              crimson: '#ef4444',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding-bottom: 2rem;
+      background-color: #060911;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.12) 0%, transparent 50%),
+        radial-gradient(circle at 85% 90%, rgba(250, 204, 21, 0.07) 0%, transparent 45%);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+      color: #f1f5f9;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .bg-holo-grid {
+      background-color: #060911;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.14) 0%, transparent 52%),
+        radial-gradient(circle at 85% 90%, rgba(250, 204, 21, 0.08) 0%, transparent 45%),
+        linear-gradient(to right, rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    }
+
+    .font-display {
+      font-family: 'Orbitron', 'Inter', sans-serif;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    #mainContainer {
+      width: 100%;
+      max-width: 32rem;
+      margin: 0 auto;
+      padding: 1rem 1rem 0;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background: rgba(11, 16, 29, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 1rem;
+      padding: 0.75rem 1rem;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    #dashboardGrid {
+      margin-top: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    #countdownCard,
+    #paramsCard,
+    #scheduleCard,
+    #guideCard {
+      background: rgba(11, 16, 29, 0.92);
+      border: 1px solid rgba(30, 41, 59, 0.95);
+      border-radius: 1rem;
+      padding: 1.125rem;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    #countdownCard {
+      border-color: rgba(56, 189, 248, 0.32);
+    }
+
+    #scheduleList {
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+      margin-top: 0.75rem;
+    }
+
+    .mission-row-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.625rem;
+      padding: 0.65rem 0.75rem;
+      border-radius: 0.75rem;
+      border: 1px solid #1e293b;
+      background: rgba(6, 9, 17, 0.72);
+    }
+
+    .mission-row-left {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-width: 0;
+    }
+
+    .mission-index-box {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 0.5rem;
+      background: #121a2e;
+      border: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #7dd3fc;
+      flex-shrink: 0;
+    }
+
+    .mission-row-right {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+
+    .status-pill {
+      padding: 0.2rem 0.5rem;
+      border-radius: 0.4rem;
+      font-size: 0.68rem;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .pill-skipped {
+      background: #1e293b;
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.62rem;
+      letter-spacing: 0.05em;
+    }
+
+    .pill-completed {
+      background: #1e293b;
+      color: #94a3b8;
+    }
+
+    .pill-active {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    .pill-alerting {
+      background: rgba(250, 204, 21, 0.24);
+      color: #fde68a;
+      border: 1px solid rgba(250, 204, 21, 0.65);
+    }
+
+    .pill-upcoming {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.32);
+    }
+
+    .skip-row-btn {
+      padding: 0.32rem 0.6rem;
+      border-radius: 0.5rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid #334155;
+      background: #121a2e;
+      color: #e2e8f0;
+    }
+
+    .skip-row-btn.is-restore {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+    }
+
+    .countdown-readout {
+      margin: 0.75rem 0;
+      padding: 0.9rem 0.6rem;
+      border-radius: 0.85rem;
+      background: rgba(6, 9, 17, 0.84);
+      border: 1px solid rgba(30, 41, 59, 0.95);
+      text-align: center;
+    }
+
+    #countdownTimer {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+
+    .quick-actions-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.625rem;
+    }
+
+    .quick-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.625rem 0.75rem;
+      border-radius: 0.75rem;
+      background: #121a2e;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #7dd3fc;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #wakeLockBtn {
+      border-color: #334155;
+      color: #cbd5e1;
+    }
+
+    #wakeLockBtn.is-awake {
+      background: rgba(6, 78, 59, 0.55);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+    }
+
+    .params-section-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      margin-top: 0.75rem;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      margin-bottom: 0.35rem;
+    }
+
+    input[type="time"],
+    input[type="number"] {
+      background: #060911;
+      border: 1px solid #334155;
+      border-radius: 0.75rem;
+      color: #ffffff;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+    }
+
+    #missionStartTime {
+      flex: 1;
+      min-width: 0;
+      padding: 0.6rem 0.75rem;
+      font-size: 1rem;
+      border-color: rgba(56, 189, 248, 0.38);
+    }
+
+    .adjust-time-btn {
+      padding: 0.6rem 0.65rem;
+      border-radius: 0.75rem;
+      background: #121a2e;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .stepper-btn {
+      width: 2.65rem;
+      height: 2.65rem;
+      border-radius: 0.75rem;
+      background: #121a2e;
+      border: 1px solid #334155;
+      color: #ffffff;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    #missionCount {
+      width: 100%;
+      padding: 0.52rem 0.4rem;
+      text-align: center;
+      font-size: 1.15rem;
+    }
+
+    .option-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.4rem;
+    }
+
+    .option-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.4rem;
+    }
+
+    .choice-btn {
+      padding: 0.52rem 0.35rem;
+      border-radius: 0.75rem;
+      border: 1px solid #334155;
+      background: rgba(6, 9, 17, 0.85);
+      color: #94a3b8;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .choice-btn.is-active-sky {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.2);
+      color: #bae6fd;
+      font-weight: 700;
+    }
+
+    .choice-btn.is-active-amber {
+      border-color: #facc15;
+      background: rgba(250, 204, 21, 0.2);
+      color: #fef08a;
+      font-weight: 700;
+    }
+
+    #startAlertsBtn {
+      flex: 1;
+      padding: 0.72rem 0.9rem;
+      border-radius: 0.75rem;
+      border: none;
+      background: linear-gradient(90deg, #facc15, #eab308);
+      color: #090d16;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    #stopAlertsBtn {
+      padding: 0.72rem 0.9rem;
+      border-radius: 0.75rem;
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    @keyframes alertPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.55);
+        border-color: rgba(250, 204, 21, 0.95);
+      }
+      50% {
+        box-shadow: 0 0 28px 6px rgba(239, 68, 68, 0.45);
+        border-color: rgba(239, 68, 68, 0.95);
+      }
+    }
+
+    .animate-alert-banner {
+      animation: alertPulse 1.4s infinite ease-in-out;
+    }
+
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(82%) sepia(32%) saturate(2232%) hue-rotate(169deg) brightness(101%) contrast(96%);
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Tablet & Desktop Layout Rules (applies in Tablet Mode or Auto on >=768px unless Phone is forced) */
+    @media (min-width: 768px) {
+      body:not(.force-phone) #mainContainer {
+        max-width: 72rem;
+        padding: 1.25rem 1.25rem 0;
+      }
+      body:not(.force-phone) #dashboardGrid {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 1rem;
+        align-items: stretch;
+      }
+      body:not(.force-phone) #countdownCard {
+        grid-column: span 5 / span 5;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      body:not(.force-phone) #paramsCard {
+        grid-column: span 7 / span 7;
+      }
+      body:not(.force-phone) #scheduleCard {
+        grid-column: span 12 / span 12;
+      }
+      body:not(.force-phone) #guideCard {
+        grid-column: span 12 / span 12;
+      }
+      body:not(.force-phone) #scheduleList {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.625rem;
+      }
+      body:not(.force-phone) .params-row-top,
+      body:not(.force-phone) .params-row-mid,
+      body:not(.force-phone) .params-row-bot {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 0.75rem;
+        align-items: end;
+      }
+      body:not(.force-phone) .params-col-time { grid-column: span 7 / span 7; }
+      body:not(.force-phone) .params-col-count { grid-column: span 5 / span 5; }
+      body:not(.force-phone) .params-col-cycle { grid-column: span 6 / span 6; }
+      body:not(.force-phone) .params-col-lead { grid-column: span 6 / span 6; }
+      body:not(.force-phone) .params-col-duration { grid-column: span 7 / span 7; }
+      body:not(.force-phone) .params-col-actions { grid-column: span 5 / span 5; }
+    }
+
+    @media (min-width: 1024px) {
+      body:not(.force-phone) #scheduleList {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    /* Forced Phone Mode */
+    body.force-phone #mainContainer {
+      max-width: 32rem !important;
+      padding: 1rem 1rem 0 !important;
+    }
+    body.force-phone #dashboardGrid {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 1.25rem !important;
+    }
+    body.force-phone #countdownCard,
+    body.force-phone #paramsCard,
+    body.force-phone #scheduleCard,
+    body.force-phone #guideCard {
+      grid-column: auto !important;
+    }
+    body.force-phone #scheduleList {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 0.625rem !important;
+    }
+
+    /* Forced Tablet Mode */
+    body.force-tablet #mainContainer {
+      max-width: 72rem !important;
+      padding: 1.25rem 1.25rem 0 !important;
+    }
+    body.force-tablet #dashboardGrid {
+      display: grid !important;
+      grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+      gap: 1rem !important;
+      align-items: stretch !important;
+    }
+    body.force-tablet #countdownCard {
+      grid-column: span 5 / span 5 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+    }
+    body.force-tablet #paramsCard {
+      grid-column: span 7 / span 7 !important;
+    }
+    body.force-tablet #scheduleCard {
+      grid-column: span 12 / span 12 !important;
+    }
+    body.force-tablet #guideCard {
+      grid-column: span 12 / span 12 !important;
+    }
+    body.force-tablet #scheduleList {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 0.625rem !important;
+    }
+    body.force-tablet .params-row-top,
+    body.force-tablet .params-row-mid,
+    body.force-tablet .params-row-bot {
+      display: grid !important;
+      grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+      gap: 0.75rem !important;
+      align-items: end !important;
+    }
+    body.force-tablet .params-col-time { grid-column: span 7 / span 7 !important; }
+    body.force-tablet .params-col-count { grid-column: span 5 / span 5 !important; }
+    body.force-tablet .params-col-cycle { grid-column: span 6 / span 6 !important; }
+    body.force-tablet .params-col-lead { grid-column: span 6 / span 6 !important; }
+    body.force-tablet .params-col-duration { grid-column: span 7 / span 7 !important; }
+    body.force-tablet .params-col-actions { grid-column: span 5 / span 5 !important; }
+  </style>
+</head>
+<body class="bg-holo-grid antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <div id="mainContainer">
+
+    <!-- Header -->
+    <header>
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-blue-700/30 border border-sky-400/40 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-sky-400" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7 23C7 14.7157 11.9249 8 18 8C24.0751 8 29 14.7157 29 23H7Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+            <rect x="6" y="25.5" width="24" height="3.5" rx="1.75" fill="currentColor" fill-opacity="0.85"/>
+            <circle cx="18" cy="15.5" r="2.6" fill="#facc15"/>
+            <circle cx="23.5" cy="19.5" r="1.3" fill="#ef4444"/>
+            <path d="M11 19.5H14.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-display text-base sm:text-lg font-bold tracking-wider text-white uppercase m-0">
+              DroidTycoon
+            </h1>
+            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/35">
+              v1.000
+            </span>
+            <span id="audioStatusBadge" class="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
+              Audio Locked
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 m-0">World Mission Alert Tracker</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 sm:gap-4 ml-auto">
+        <div class="inline-flex items-center rounded-xl bg-space-950/90 border border-slate-800 p-1" role="group" aria-label="Layout Mode">
+          <button type="button" data-view-mode="auto" class="view-mode-btn px-2 py-1 rounded-lg text-[10px] font-display font-bold uppercase tracking-wider text-slate-400">
+            Auto
+          </button>
+          <button type="button" data-view-mode="phone" class="view-mode-btn px-2 py-1 rounded-lg text-[10px] font-display font-bold uppercase tracking-wider text-slate-400">
+            Phone
+          </button>
+          <button type="button" data-view-mode="tablet" class="view-mode-btn px-2 py-1 rounded-lg text-[10px] font-display font-bold uppercase tracking-wider text-slate-400">
+            Tablet
+          </button>
+        </div>
+
+        <div class="text-right">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Local Time</div>
+          <div id="liveClock" class="font-mono text-sm sm:text-base font-bold text-sky-300">--:--:--</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Alarm Overlay -->
+    <div id="alarmOverlay" class="hidden fixed inset-0 z-50 bg-space-950/95 backdrop-blur-lg flex items-center justify-center p-4">
+      <div class="w-full max-w-md rounded-3xl bg-gradient-to-b from-red-950/95 via-space-900 to-space-950 border-2 border-amber-400 p-6 shadow-2xl text-center space-y-5 animate-alert-banner">
+        <div class="mx-auto w-20 h-20 rounded-2xl bg-amber-400/20 border-2 border-amber-400/70 flex items-center justify-center">
+          <svg class="w-11 h-11 text-amber-300 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+        </div>
+
+        <div class="space-y-1">
+          <div id="overlayTag" class="font-display text-xs font-extrabold uppercase tracking-widest text-amber-300">
+            MISSION ALERT — DISMISS ALARM
+          </div>
+          <h2 id="overlayTitle" class="font-display text-2xl sm:text-3xl font-extrabold text-white m-0">
+            Mission #1 Starting!
+          </h2>
+          <p id="overlaySub" class="text-sm text-slate-300 m-0">
+            Equip DJ-R3X / Chopper / BB-8 & move to the zone!
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-space-950/90 border border-amber-400/35 py-4 px-4">
+          <div id="overlayCountdownLabel" class="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
+            Mission Begins In
+          </div>
+          <div id="overlayCountdownTimer" class="font-mono text-4xl sm:text-5xl font-extrabold text-amber-300 mt-1">
+            01:30
+          </div>
+          <div id="overlayAlarmModeInfo" class="text-[11px] text-slate-400 mt-1.5">
+            Repeating alarm & vibration until stopped
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <button id="stopAlarmModalBtn" type="button" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-slate-950 font-display font-black text-lg uppercase tracking-wider border-0 cursor-pointer">
+            STOP ALARM
+          </button>
+          <button id="skipAndSilenceModalBtn" type="button" class="hidden w-full py-3 px-4 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-display font-bold text-xs uppercase tracking-wider cursor-pointer">
+            Skip This Mission & Advance Queue
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Dashboard Grid -->
+    <div id="dashboardGrid">
+
+      <!-- 1. Countdown / Standby Card -->
+      <section id="countdownCard">
+        <div class="flex items-center justify-between gap-2">
+          <span id="countdownStatusLabel" class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-400">
+            <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-slate-500 inline-block"></span>
+            <span id="statusText">Standby — Configure</span>
+          </span>
+          <span id="nextTargetBadge" class="text-xs font-mono text-slate-400 bg-space-800 px-2.5 py-1 rounded-lg border border-slate-700">
+            Ready
+          </span>
+        </div>
+
+        <div class="countdown-readout">
+          <div id="countdownLabel" class="text-[11px] uppercase tracking-widest text-slate-400 font-semibold mb-1">
+            Time Until Next Pre-Mission Alert
+          </div>
+          <div id="countdownTimer">--:--</div>
+          <div id="countdownSubtext" class="text-xs text-slate-400 mt-1.5">
+            Set your next mission time and tap <span class="text-amber-300 font-semibold">Activate Alerts</span>
+          </div>
+
+          <div id="skipNextWrapper" class="hidden mt-3 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-center gap-2">
+            <button id="skipNextMissionBtn" type="button" class="inline-flex items-center gap-1.5 py-2 px-3 rounded-xl bg-amber-500/15 border border-amber-400/50 text-amber-200 font-display text-xs font-bold uppercase tracking-wider cursor-pointer">
+              <span id="skipNextBtnText">Skip Next Mission</span>
+            </button>
+
+            <button id="undoSkipBtn" type="button" class="hidden inline-flex items-center gap-1.5 py-2 px-3 rounded-xl bg-sky-500/15 border border-sky-400/50 text-sky-200 font-display text-xs font-bold uppercase tracking-wider cursor-pointer">
+              <span id="undoSkipBtnText">Undo Skip</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="quick-actions-row">
+          <button id="testAudioBtn" type="button" class="quick-btn">
+            <span>Test Alarm</span>
+          </button>
+
+          <button id="wakeLockBtn" type="button" class="quick-btn">
+            <span id="wakeLockIndicator" class="w-2.5 h-2.5 rounded-full bg-slate-500 inline-block"></span>
+            <span id="wakeLockText">Screen Awake: Off</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Mission Parameters Card -->
+      <section id="paramsCard">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-display text-sm font-bold uppercase tracking-wider text-slate-200 m-0">
+            Mission Parameters
+          </h2>
+          <button id="snapNext5Btn" type="button" class="text-xs font-semibold text-sky-400 bg-transparent border-0 cursor-pointer underline">
+            Auto-fill next :00/:05
+          </button>
+        </div>
+
+        <div class="params-section-stack">
+          <div class="params-row-top space-y-3">
+            <div class="params-col-time">
+              <label for="missionStartTime" class="field-label">1. Next Mission Start Time</label>
+              <div class="flex items-center gap-1.5">
+                <input type="time" id="missionStartTime" />
+                <button type="button" data-adjust="-5" class="adjust-time-btn">-5m</button>
+                <button type="button" data-adjust="5" class="adjust-time-btn">+5m</button>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-400 mt-1">
+                <span>Check in-game <strong class="text-slate-300">NEXT MISSION</strong> timer.</span>
+                <button type="button" id="nowPlus30Btn" class="text-amber-300 bg-transparent border-0 font-semibold cursor-pointer p-0">
+                  Now + 30m
+                </button>
+              </div>
+            </div>
+
+            <div class="params-col-count">
+              <label for="missionCount" class="field-label">2. Missions to Alert</label>
+              <div class="flex items-center gap-2">
+                <button type="button" id="decMissionsBtn" aria-label="Decrease missions" class="stepper-btn">−</button>
+                <input type="number" id="missionCount" min="1" max="20" value="4" />
+                <button type="button" id="incMissionsBtn" aria-label="Increase missions" class="stepper-btn">+</button>
+              </div>
+              <div class="text-[11px] text-slate-400 text-center mt-1">
+                1 to 20 queued missions
+              </div>
+            </div>
+          </div>
+
+          <div class="params-row-mid space-y-3">
+            <div class="params-col-cycle">
+              <label class="field-label">3. Cycle Interval</label>
+              <div class="option-grid-3">
+                <button type="button" data-cycle="35" class="choice-btn cycle-btn">Normal (35m)</button>
+                <button type="button" data-cycle="15" class="choice-btn cycle-btn">Event (15m)</button>
+                <button type="button" data-cycle="custom" id="customCycleToggleBtn" class="choice-btn cycle-btn">Custom</button>
+              </div>
+              <div id="customCycleWrapper" class="hidden pt-1.5 flex items-center gap-2">
+                <input type="number" id="customCycleInput" min="2" max="180" value="35" class="w-20 px-2 py-1.5 text-sm" />
+                <span class="text-xs text-slate-400">mins between starts</span>
+              </div>
+            </div>
+
+            <div class="params-col-lead">
+              <div class="flex items-center justify-between mb-1">
+                <label class="field-label m-0">4. Early Warning</label>
+                <span id="leadDisplayBadge" class="text-xs font-mono text-amber-300 font-semibold">90 sec before</span>
+              </div>
+              <div class="option-grid-4">
+                <button type="button" data-lead="60" class="choice-btn lead-btn font-mono">60s</button>
+                <button type="button" data-lead="90" class="choice-btn lead-btn font-mono">90s</button>
+                <button type="button" data-lead="120" class="choice-btn lead-btn font-mono">2m</button>
+                <button type="button" data-lead="180" class="choice-btn lead-btn font-mono">3m</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="params-row-bot space-y-3">
+            <div class="params-col-duration">
+              <div class="flex items-center justify-between mb-1">
+                <label class="field-label m-0">5. Alarm Ring Duration</label>
+                <span id="alarmDurationBadge" class="text-xs font-mono text-sky-300 font-semibold">Until Stopped</span>
+              </div>
+              <div class="option-grid-3">
+                <button type="button" data-duration="0" class="choice-btn duration-btn">Until Stopped</button>
+                <button type="button" data-duration="15" class="choice-btn duration-btn">15 Seconds</button>
+                <button type="button" data-duration="30" class="choice-btn duration-btn">30 Seconds</button>
+              </div>
+            </div>
+
+            <div class="params-col-actions flex gap-2">
+              <button id="startAlertsBtn" type="button">Activate Alerts</button>
+              <button id="stopAlertsBtn" type="button" class="hidden">Stop</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Mission Schedule Grid -->
+      <section id="scheduleCard">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-display text-sm font-bold uppercase tracking-wider text-slate-200 m-0">
+            Mission Schedule
+          </h2>
+          <div class="flex items-center gap-2.5">
+            <button id="restoreAllSkipsBtn" type="button" class="hidden text-xs font-semibold text-sky-400 bg-transparent border-0 cursor-pointer underline">
+              Restore All Skips
+            </button>
+            <span id="scheduleSummaryTag" class="text-xs text-slate-400">
+              4 missions • 35m cycle
+            </span>
+          </div>
+        </div>
+
+        <div id="scheduleList"></div>
+      </section>
+
+      <!-- 4. Android Home Screen Install Tip -->
+      <section id="guideCard" class="p-0 overflow-hidden">
+        <button id="toggleGuideBtn" type="button" class="w-full flex items-center justify-between px-4 py-3 text-left bg-transparent border-0 text-slate-200 cursor-pointer">
+          <span class="text-xs sm:text-sm font-semibold">
+            How to Save as an App on Your Phone, Tablet, or Computer
+          </span>
+          <span id="guideChevron" class="text-xs text-slate-400">▼</span>
+        </button>
+
+        <div id="guideContent" class="hidden px-4 pb-4 pt-2 text-xs text-slate-300 border-t border-slate-800 space-y-2">
+          <ol class="list-decimal list-inside space-y-1.5 m-0 leading-relaxed">
+            <li>Open this page in <strong>Google Chrome</strong> or <strong>Safari</strong>.</li>
+            <li>Tap the <strong>three-dot menu (⋮)</strong> or <strong>Share</strong> button.</li>
+            <li>Select <strong>"Add to Home screen"</strong> (or <strong>"Install app"</strong>).</li>
+            <li>Tap <strong>Add</strong> to create a quick-launch icon for World Mission Alert.</li>
+          </ol>
+          <p class="text-[11px] text-amber-300 m-0">
+            <strong>Pro Tip:</strong> Enable <em>"Screen Awake: On"</em> during active sessions so your browser doesn't sleep mid-timer.
+          </p>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Toast Box -->
+  <div id="toastBox" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[90%] max-w-sm">
+    <div id="toastInner" class="rounded-xl bg-space-800 border border-
