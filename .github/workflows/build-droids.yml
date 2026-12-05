@@ -1,0 +1,73 @@
+name: Build droids.js and droids.json from CSV
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "csv-imports/droids*.csv"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-droids:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate droids.js and droids.json from latest CSV
+        run: |
+          python3 - <<'EOF'
+          import csv
+          import glob
+          import json
+
+          csv_files = sorted(glob.glob("csv-imports/droids*.csv"))
+          if not csv_files:
+              raise SystemExit("No csv-imports/droids*.csv file found.")
+
+          latest_csv = csv_files[-1]
+          print(f"Using latest CSV: {latest_csv}")
+
+          valid_rarities = {"Common", "Rare", "Epic", "Legendary", "Mythic", "Iconic"}
+          droids = []
+
+          with open(latest_csv, mode="r", encoding="utf-8-sig", newline="") as f:
+              reader = csv.DictReader(f)
+              for row in reader:
+                  name = (row.get("Droid Name") or row.get("Name") or "").strip()
+                  class_type = (row.get("Class") or "").strip()
+                  rarity = (row.get("Rarity") or "").strip()
+
+                  if not name or rarity not in valid_rarities or name in valid_rarities:
+                      continue
+
+                  droids.append({
+                      "name": name,
+                      "classType": class_type,
+                      "rarity": rarity
+                  })
+
+          with open("droids.js", "w", encoding="utf-8") as f:
+              f.write("const BASE_DROIDS = " + json.dumps(droids, indent=2) + ";\n")
+
+          with open("droids.json", "w", encoding="utf-8") as f:
+              f.write(json.dumps(droids, indent=2) + "\n")
+
+          print(f"Generated droids.js and droids.json in root with {len(droids)} droids.")
+          EOF
+
+      - name: Commit updated droids.js and droids.json
+        run: |
+          if git diff --quiet droids.js droids.json; then
+            echo "No changes to droids.js or droids.json."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add droids.js droids.json
+          git commit -m "chore: update droids.js and droids.json from CSV [skip ci]"
+          git push
