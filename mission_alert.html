@@ -848,4 +848,1159 @@
 
   <!-- Toast Box -->
   <div id="toastBox" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[90%] max-w-sm">
-    <div id="toastInner" class="rounded-xl bg-space-800 border border-
+    <div id="toastInner" class="rounded-xl bg-space-800 border border-sky-400/50 text-white px-4 py-3 text-xs sm:text-sm font-medium shadow-2xl text-center">
+      Notification message
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'droidtycoon_mission_alert_prefs_v1000';
+
+      var state = {
+        missionCount: 4,
+        cycleMinutes: 35,
+        isCustomCycle: false,
+        leadSeconds: 90,
+        alarmDurationSec: 0,
+        viewMode: 'auto',
+        isActive: false,
+        missions: [],
+        previewSkippedIndices: new Set(),
+        lastSkippedIndex: null,
+        wakeLock: null,
+        wakeLockEnabled: false,
+        audioCtx: null,
+        alarmLoopTimer: null,
+        alarmAutoStopTimer: null,
+        activeAlarmMission: null
+      };
+
+      function loadPreferences() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var saved = JSON.parse(raw);
+          if (typeof saved.missionCount === 'number') {
+            state.missionCount = Math.min(20, Math.max(1, saved.missionCount));
+          }
+          if (typeof saved.cycleMinutes === 'number') {
+            state.cycleMinutes = Math.min(180, Math.max(2, saved.cycleMinutes));
+          }
+          if (typeof saved.isCustomCycle === 'boolean') {
+            state.isCustomCycle = saved.isCustomCycle;
+          }
+          if (typeof saved.leadSeconds === 'number') {
+            state.leadSeconds = saved.leadSeconds;
+          }
+          if (typeof saved.alarmDurationSec === 'number') {
+            state.alarmDurationSec = saved.alarmDurationSec;
+          }
+          if (saved.viewMode === 'auto' || saved.viewMode === 'phone' || saved.viewMode === 'tablet') {
+            state.viewMode = saved.viewMode;
+          }
+        } catch (err) {}
+      }
+
+      function savePreferences() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              missionCount: state.missionCount,
+              cycleMinutes: state.cycleMinutes,
+              isCustomCycle: state.isCustomCycle,
+              leadSeconds: state.leadSeconds,
+              alarmDurationSec: state.alarmDurationSec,
+              viewMode: state.viewMode
+            })
+          );
+        } catch (err) {}
+      }
+
+      var els = {
+        liveClock: document.getElementById('liveClock'),
+        audioStatusBadge: document.getElementById('audioStatusBadge'),
+        viewModeBtns: document.querySelectorAll('.view-mode-btn'),
+
+        alarmOverlay: document.getElementById('alarmOverlay'),
+        overlayTag: document.getElementById('overlayTag'),
+        overlayTitle: document.getElementById('overlayTitle'),
+        overlaySub: document.getElementById('overlaySub'),
+        overlayCountdownLabel: document.getElementById('overlayCountdownLabel'),
+        overlayCountdownTimer: document.getElementById('overlayCountdownTimer'),
+        overlayAlarmModeInfo: document.getElementById('overlayAlarmModeInfo'),
+        stopAlarmModalBtn: document.getElementById('stopAlarmModalBtn'),
+        skipAndSilenceModalBtn: document.getElementById('skipAndSilenceModalBtn'),
+
+        statusDot: document.getElementById('statusDot'),
+        statusText: document.getElementById('statusText'),
+        nextTargetBadge: document.getElementById('nextTargetBadge'),
+        countdownLabel: document.getElementById('countdownLabel'),
+        countdownTimer: document.getElementById('countdownTimer'),
+        countdownSubtext: document.getElementById('countdownSubtext'),
+        skipNextWrapper: document.getElementById('skipNextWrapper'),
+        skipNextMissionBtn: document.getElementById('skipNextMissionBtn'),
+        skipNextBtnText: document.getElementById('skipNextBtnText'),
+        undoSkipBtn: document.getElementById('undoSkipBtn'),
+        undoSkipBtnText: document.getElementById('undoSkipBtnText'),
+        restoreAllSkipsBtn: document.getElementById('restoreAllSkipsBtn'),
+
+        testAudioBtn: document.getElementById('testAudioBtn'),
+        wakeLockBtn: document.getElementById('wakeLockBtn'),
+        wakeLockIndicator: document.getElementById('wakeLockIndicator'),
+        wakeLockText: document.getElementById('wakeLockText'),
+
+        missionStartTime: document.getElementById('missionStartTime'),
+        snapNext5Btn: document.getElementById('snapNext5Btn'),
+        nowPlus30Btn: document.getElementById('nowPlus30Btn'),
+        adjustTimeBtns: document.querySelectorAll('.adjust-time-btn'),
+
+        missionCount: document.getElementById('missionCount'),
+        decMissionsBtn: document.getElementById('decMissionsBtn'),
+        incMissionsBtn: document.getElementById('incMissionsBtn'),
+
+        cycleBtns: document.querySelectorAll('.cycle-btn'),
+        customCycleWrapper: document.getElementById('customCycleWrapper'),
+        customCycleInput: document.getElementById('customCycleInput'),
+
+        leadBtns: document.querySelectorAll('.lead-btn'),
+        leadDisplayBadge: document.getElementById('leadDisplayBadge'),
+
+        durationBtns: document.querySelectorAll('.duration-btn'),
+        alarmDurationBadge: document.getElementById('alarmDurationBadge'),
+
+        startAlertsBtn: document.getElementById('startAlertsBtn'),
+        stopAlertsBtn: document.getElementById('stopAlertsBtn'),
+
+        scheduleSummaryTag: document.getElementById('scheduleSummaryTag'),
+        scheduleList: document.getElementById('scheduleList'),
+
+        toggleGuideBtn: document.getElementById('toggleGuideBtn'),
+        guideContent: document.getElementById('guideContent'),
+        guideChevron: document.getElementById('guideChevron'),
+
+        toastBox: document.getElementById('toastBox'),
+        toastInner: document.getElementById('toastInner')
+      };
+
+      var toastTimeout = null;
+      function showToast(message) {
+        if (!els.toastInner || !els.toastBox) return;
+        els.toastInner.textContent = message;
+        els.toastBox.classList.remove('hidden');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(function () {
+          els.toastBox.classList.add('hidden');
+        }, 2600);
+      }
+
+      function applyViewMode() {
+        document.body.classList.remove('force-phone', 'force-tablet');
+        if (state.viewMode === 'phone') {
+          document.body.classList.add('force-phone');
+        } else if (state.viewMode === 'tablet') {
+          document.body.classList.add('force-tablet');
+        }
+
+        els.viewModeBtns.forEach(function (btn) {
+          var isSelected = btn.dataset.viewMode === state.viewMode;
+          btn.style.background = isSelected ? 'rgba(56, 189, 248, 0.25)' : 'transparent';
+          btn.style.color = isSelected ? '#e0f2fe' : '#94a3b8';
+          btn.style.border = isSelected ? '1px solid rgba(56, 189, 248, 0.5)' : '1px solid transparent';
+        });
+      }
+
+      function updateAudioBadge() {
+        if (!els.audioStatusBadge) return;
+        if (state.audioCtx && state.audioCtx.state === 'running') {
+          els.audioStatusBadge.textContent = 'Audio Ready';
+          els.audioStatusBadge.style.background = 'rgba(16, 185, 129, 0.2)';
+          els.audioStatusBadge.style.color = '#6ee7b7';
+          els.audioStatusBadge.style.borderColor = 'rgba(16, 185, 129, 0.45)';
+        } else {
+          els.audioStatusBadge.textContent = 'Audio Locked';
+          els.audioStatusBadge.style.background = 'rgba(250, 204, 21, 0.15)';
+          els.audioStatusBadge.style.color = '#fde047';
+          els.audioStatusBadge.style.borderColor = 'rgba(250, 204, 21, 0.35)';
+        }
+      }
+
+      function ensureAudioContext() {
+        if (!state.audioCtx) {
+          var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            state.audioCtx = new AudioContextClass();
+          }
+        }
+        if (state.audioCtx && state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume().then(updateAudioBadge);
+        }
+        updateAudioBadge();
+        return state.audioCtx;
+      }
+
+      function formatTimeWithSeconds(date) {
+        if (!(date instanceof Date) || isNaN(date.getTime())) return '--:--:--';
+        return date.toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true
+        });
+      }
+
+      function formatTimeInputValue(date) {
+        var d = date instanceof Date && !isNaN(date.getTime()) ? date : new Date();
+        var hh = String(d.getHours()).padStart(2, '0');
+        var mm = String(d.getMinutes()).padStart(2, '0');
+        return hh + ':' + mm;
+      }
+
+      function getNextFiveMinuteMark(fromDate) {
+        var d = new Date((fromDate || new Date()).getTime());
+        d.setSeconds(0, 0);
+        var mins = d.getMinutes();
+        var remainder = mins % 5;
+        var addMins = remainder === 0 ? 5 : 5 - remainder;
+        d.setMinutes(mins + addMins);
+        return d;
+      }
+
+      function playDroidChime(kind) {
+        try {
+          var ctx = ensureAudioContext();
+          if (!ctx || ctx.state !== 'running') return;
+
+          var now = ctx.currentTime;
+          var notes =
+            kind === 'start'
+              ? [
+                  { freq: 523.25, start: 0, dur: 0.11 },
+                  { freq: 659.25, start: 0.12, dur: 0.11 },
+                  { freq: 783.99, start: 0.24, dur: 0.18 }
+                ]
+              : [
+                  { freq: 880, start: 0, dur: 0.12 },
+                  { freq: 1174.66, start: 0.13, dur: 0.12 },
+                  { freq: 987.77, start: 0.26, dur: 0.12 },
+                  { freq: 1318.51, start: 0.39, dur: 0.22 }
+                ];
+
+          notes.forEach(function (n) {
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(n.freq, now + n.start);
+
+            gain.gain.setValueAtTime(0.0001, now + n.start);
+            gain.gain.exponentialRampToValueAtTime(0.28, now + n.start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + n.start);
+            osc.stop(now + n.start + n.dur + 0.02);
+          });
+        } catch (err) {}
+      }
+
+      function triggerVibration(pattern) {
+        try {
+          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(pattern || [400, 150, 400, 150, 600]);
+          }
+        } catch (err) {}
+      }
+
+      function formatDuration(ms) {
+        if (ms <= 0) return '00:00';
+        var totalSec = Math.ceil(ms / 1000);
+        var hrs = Math.floor(totalSec / 3600);
+        var mins = Math.floor((totalSec % 3600) / 60);
+        var secs = totalSec % 60;
+
+        if (hrs > 0) {
+          return hrs + ':' + String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+        }
+        return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+      }
+
+      function updateOverlayCountdown() {
+        if (!state.activeAlarmMission || !els.overlayCountdownLabel || !els.overlayCountdownTimer) return;
+        if (state.activeAlarmMission.isTest) {
+          els.overlayCountdownLabel.textContent = 'Test Mode Active';
+          els.overlayCountdownTimer.textContent = '01:30';
+          return;
+        }
+        var remainingMs = state.activeAlarmMission.startTime.getTime() - Date.now();
+        els.overlayCountdownLabel.textContent = 'Mission Begins In';
+        els.overlayCountdownTimer.textContent = remainingMs > 0 ? formatDuration(remainingMs) : 'LIVE!';
+      }
+
+      function startContinuousAlarm(opts) {
+        stopContinuousAlarm(true);
+        var tag = opts.tag;
+        var title = opts.title;
+        var sub = opts.sub;
+        var missionObj = opts.missionObj || null;
+        var isTest = Boolean(opts.isTest);
+
+        state.activeAlarmMission = isTest
+          ? { isTest: true }
+          : { index: missionObj.index, startTime: missionObj.startTime, isTest: false };
+
+        if (els.overlayTag) els.overlayTag.textContent = tag || 'MISSION ALERT';
+        if (els.overlayTitle) els.overlayTitle.textContent = title || 'Mission Starting Soon!';
+        if (els.overlaySub) els.overlaySub.textContent = sub || 'Get ready for the next World Mission.';
+        if (els.overlayAlarmModeInfo) {
+          els.overlayAlarmModeInfo.textContent =
+            state.alarmDurationSec > 0 && !isTest
+              ? 'Auto-silences after ' + state.alarmDurationSec + 's or when stopped'
+              : 'Repeating alarm & vibration until stopped';
+        }
+
+        if (els.skipAndSilenceModalBtn) {
+          if (!isTest && missionObj) {
+            els.skipAndSilenceModalBtn.classList.remove('hidden');
+            els.skipAndSilenceModalBtn.textContent = 'Skip Mission #' + missionObj.index + ' & Advance Queue';
+          } else {
+            els.skipAndSilenceModalBtn.classList.add('hidden');
+          }
+        }
+
+        updateOverlayCountdown();
+        if (els.alarmOverlay) els.alarmOverlay.classList.remove('hidden');
+
+        playDroidChime('alert');
+        triggerVibration([400, 150, 400, 150, 600]);
+
+        state.alarmLoopTimer = setInterval(function () {
+          playDroidChime('alert');
+          triggerVibration([350, 150, 350]);
+        }, 2200);
+
+        if (!isTest && state.alarmDurationSec > 0) {
+          state.alarmAutoStopTimer = setTimeout(function () {
+            stopContinuousAlarm(false);
+          }, state.alarmDurationSec * 1000);
+        }
+      }
+
+      function stopContinuousAlarm(silent) {
+        if (state.alarmLoopTimer) {
+          clearInterval(state.alarmLoopTimer);
+          state.alarmLoopTimer = null;
+        }
+        if (state.alarmAutoStopTimer) {
+          clearTimeout(state.alarmAutoStopTimer);
+          state.alarmAutoStopTimer = null;
+        }
+        try {
+          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(0);
+          }
+        } catch (err) {}
+        state.activeAlarmMission = null;
+        if (els.alarmOverlay) els.alarmOverlay.classList.add('hidden');
+        if (!silent) showToast('Alarm stopped.');
+      }
+
+      function syncWakeLockUI() {
+        if (!els.wakeLockIndicator || !els.wakeLockText || !els.wakeLockBtn) return;
+        if (state.wakeLock) {
+          els.wakeLockIndicator.style.background = '#34d399';
+          els.wakeLockText.textContent = 'Screen Awake: On';
+          els.wakeLockBtn.classList.add('is-awake');
+        } else {
+          els.wakeLockIndicator.style.background = '#64748b';
+          els.wakeLockText.textContent = 'Screen Awake: Off';
+          els.wakeLockBtn.classList.remove('is-awake');
+        }
+      }
+
+      async function requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+            state.wakeLock = await navigator.wakeLock.request('screen');
+            state.wakeLockEnabled = true;
+            state.wakeLock.addEventListener('release', function () {
+              state.wakeLock = null;
+              syncWakeLockUI();
+            });
+            syncWakeLockUI();
+            return true;
+          }
+        } catch (err) {}
+        syncWakeLockUI();
+        return false;
+      }
+
+      async function releaseWakeLock() {
+        state.wakeLockEnabled = false;
+        try {
+          if (state.wakeLock) {
+            await state.wakeLock.release();
+            state.wakeLock = null;
+          }
+        } catch (err) {}
+        syncWakeLockUI();
+      }
+
+      document.addEventListener('visibilitychange', async function () {
+        if (document.visibilityState === 'visible' && state.wakeLockEnabled && !state.wakeLock) {
+          await requestWakeLock();
+        }
+        if (document.visibilityState === 'visible') {
+          tick();
+        }
+      });
+
+      async function requestNotificationPermission() {
+        try {
+          if ('Notification' in window && Notification.permission === 'default') {
+            await Notification.requestPermission();
+          }
+        } catch (err) {}
+      }
+
+      function sendSystemNotification(title, body) {
+        try {
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification(title, {
+              body: body,
+              tag: 'droidtycoon-mission',
+              renotify: true
+            });
+          }
+        } catch (err) {}
+      }
+
+      function parseStartTimeInput() {
+        var val = els.missionStartTime ? els.missionStartTime.value : '';
+        var now = new Date();
+        if (!val || val.indexOf(':') === -1) {
+          return getNextFiveMinuteMark(now);
+        }
+        var parts = val.split(':');
+        var target = new Date(now.getTime());
+        target.setHours(parseInt(parts[0], 10), parseInt(parts[1], 10), 0, 0);
+
+        if (target.getTime() < now.getTime() - 10 * 60 * 1000) {
+          target.setDate(target.getDate() + 1);
+        }
+        return target;
+      }
+
+      function buildMissionSchedule(preserveProgress) {
+        var firstStart = parseStartTimeInput();
+        var cycleMs = state.cycleMinutes * 60 * 1000;
+        var leadMs = state.leadSeconds * 1000;
+        var prevMap = new Map();
+
+        if (preserveProgress && Array.isArray(state.missions)) {
+          state.missions.forEach(function (m) {
+            prevMap.set(m.index, m);
+          });
+        }
+
+        var schedule = [];
+        for (var i = 0; i < state.missionCount; i++) {
+          var index = i + 1;
+          var startTime = new Date(firstStart.getTime() + i * cycleMs);
+          var alertTime = new Date(startTime.getTime() - leadMs);
+          var prev = prevMap.get(index);
+
+          var skipped = prev ? Boolean(prev.skipped) : state.previewSkippedIndices.has(index);
+          var timeChanged = prev && Math.abs(prev.startTime.getTime() - startTime.getTime()) > 1000;
+
+          schedule.push({
+            index: index,
+            startTime: startTime,
+            alertTime: alertTime,
+            alerted: timeChanged ? false : Boolean(prev && prev.alerted),
+            startedNotified: timeChanged ? false : Boolean(prev && prev.startedNotified),
+            skipped: skipped
+          });
+        }
+        return schedule;
+      }
+
+      function getNextSkippableMission(nowMs) {
+        var currentNow = typeof nowMs === 'number' ? nowMs : Date.now();
+        var list = state.isActive ? state.missions : buildMissionSchedule(false);
+        var missionDurationMs = 5 * 60 * 1000;
+        for (var i = 0; i < list.length; i++) {
+          if (!list[i].skipped && currentNow < list[i].startTime.getTime() + missionDurationMs) {
+            return list[i];
+          }
+        }
+        return null;
+      }
+
+      function getLastRestorableSkippedMission(nowMs) {
+        var currentNow = typeof nowMs === 'number' ? nowMs : Date.now();
+        var list = state.isActive ? state.missions : buildMissionSchedule(false);
+        var missionDurationMs = 5 * 60 * 1000;
+
+        if (state.lastSkippedIndex !== null) {
+          for (var j = 0; j < list.length; j++) {
+            if (
+              list[j].index === state.lastSkippedIndex &&
+              list[j].skipped &&
+              currentNow < list[j].startTime.getTime() + missionDurationMs
+            ) {
+              return list[j];
+            }
+          }
+        }
+
+        for (var i = list.length - 1; i >= 0; i--) {
+          if (list[i].skipped && currentNow < list[i].startTime.getTime() + missionDurationMs) {
+            return list[i];
+          }
+        }
+        return null;
+      }
+
+      function toggleMissionSkip(missionIndex, forceSkip) {
+        var now = new Date();
+        if (state.isActive) {
+          var target = null;
+          for (var i = 0; i < state.missions.length; i++) {
+            if (state.missions[i].index === missionIndex) {
+              target = state.missions[i];
+              break;
+            }
+          }
+          if (!target) return;
+          var newSkipState = typeof forceSkip === 'boolean' ? forceSkip : !target.skipped;
+          target.skipped = newSkipState;
+
+          if (newSkipState) {
+            state.lastSkippedIndex = missionIndex;
+          } else if (state.lastSkippedIndex === missionIndex) {
+            state.lastSkippedIndex = null;
+          }
+
+          if (
+            newSkipState &&
+            state.activeAlarmMission &&
+            !state.activeAlarmMission.isTest &&
+            state.activeAlarmMission.index === missionIndex
+          ) {
+            stopContinuousAlarm(true);
+          }
+
+          showToast(
+            newSkipState
+              ? 'Mission #' + missionIndex + ' skipped — shifted to next mission.'
+              : 'Mission #' + missionIndex + ' restored to alert queue.'
+          );
+        } else {
+          var currentlySkipped = state.previewSkippedIndices.has(missionIndex);
+          var nextSkipState = typeof forceSkip === 'boolean' ? forceSkip : !currentlySkipped;
+          if (nextSkipState) {
+            state.previewSkippedIndices.add(missionIndex);
+            state.lastSkippedIndex = missionIndex;
+          } else {
+            state.previewSkippedIndices.delete(missionIndex);
+            if (state.lastSkippedIndex === missionIndex) {
+              state.lastSkippedIndex = null;
+            }
+          }
+          showToast(
+            nextSkipState
+              ? 'Mission #' + missionIndex + ' marked as skipped.'
+              : 'Mission #' + missionIndex + ' restored.'
+          );
+        }
+
+        renderScheduleList(now);
+        tick();
+      }
+
+      function restoreAllSkippedMissions() {
+        var now = new Date();
+        if (state.isActive) {
+          state.missions.forEach(function (m) {
+            m.skipped = false;
+          });
+        }
+        state.previewSkippedIndices.clear();
+        state.lastSkippedIndex = null;
+        renderScheduleList(now);
+        tick();
+        showToast('All skipped missions restored.');
+      }
+
+      function syncControlStyles() {
+        applyViewMode();
+
+        if (els.missionCount) els.missionCount.value = state.missionCount;
+
+        els.cycleBtns.forEach(function (btn) {
+          var val = btn.dataset.cycle;
+          var isSelected =
+            (val === 'custom' && state.isCustomCycle) ||
+            (!state.isCustomCycle && Number(val) === state.cycleMinutes);
+          btn.classList.toggle('is-active-sky', isSelected);
+        });
+
+        if (els.customCycleWrapper && els.customCycleInput) {
+          if (state.isCustomCycle) {
+            els.customCycleWrapper.classList.remove('hidden');
+            els.customCycleInput.value = state.cycleMinutes;
+          } else {
+            els.customCycleWrapper.classList.add('hidden');
+          }
+        }
+
+        els.leadBtns.forEach(function (btn) {
+          var isSelected = Number(btn.dataset.lead) === state.leadSeconds;
+          btn.classList.toggle('is-active-amber', isSelected);
+        });
+
+        if (els.leadDisplayBadge) {
+          els.leadDisplayBadge.textContent =
+            state.leadSeconds % 60 === 0
+              ? state.leadSeconds / 60 + ' min before'
+              : state.leadSeconds + ' sec before';
+        }
+
+        els.durationBtns.forEach(function (btn) {
+          var isSelected = Number(btn.dataset.duration) === state.alarmDurationSec;
+          btn.classList.toggle('is-active-sky', isSelected);
+        });
+
+        if (els.alarmDurationBadge) {
+          els.alarmDurationBadge.textContent =
+            state.alarmDurationSec === 0 ? 'Until Stopped' : state.alarmDurationSec + ' sec';
+        }
+
+        if (els.scheduleSummaryTag) {
+          els.scheduleSummaryTag.textContent =
+            state.missionCount +
+            ' mission' +
+            (state.missionCount > 1 ? 's' : '') +
+            ' • ' +
+            state.cycleMinutes +
+            'm cycle';
+        }
+
+        if (els.startAlertsBtn && els.stopAlertsBtn) {
+          if (state.isActive) {
+            els.startAlertsBtn.textContent = 'Update Schedule';
+            els.stopAlertsBtn.classList.remove('hidden');
+          } else {
+            els.startAlertsBtn.textContent = 'Activate Alerts';
+            els.stopAlertsBtn.classList.add('hidden');
+          }
+        }
+      }
+
+      function renderScheduleList(nowDate) {
+        if (!els.scheduleList) return;
+        var now = nowDate || new Date();
+        var list = state.isActive ? state.missions : buildMissionSchedule(false);
+        var nowMs = now.getTime();
+        var missionDurationMs = 5 * 60 * 1000;
+
+        if (els.restoreAllSkipsBtn) {
+          var hasAnySkipped = list.some(function (m) {
+            return m.skipped && nowMs < m.startTime.getTime() + missionDurationMs;
+          });
+          els.restoreAllSkipsBtn.classList.toggle('hidden', !hasAnySkipped);
+        }
+
+        els.scheduleList.innerHTML = list
+          .map(function (m) {
+            var alertMs = m.alertTime.getTime();
+            var startMs = m.startTime.getTime();
+            var endMs = startMs + missionDurationMs;
+            var isPast = nowMs >= endMs;
+
+            var badgeHtml = '';
+            var rowStyle = '';
+            var alertTimeStyle = 'color: #ffffff; font-weight: 700;';
+            var startTimeStyle = 'color: #cbd5e1;';
+
+            if (m.skipped) {
+              badgeHtml = '<span class="status-pill pill-skipped">SKIPPED</span>';
+              rowStyle = 'opacity: 0.62; background: rgba(6, 9, 17, 0.4);';
+              alertTimeStyle = 'color: #94a3b8; text-decoration: line-through;';
+              startTimeStyle = 'color: #64748b; text-decoration: line-through;';
+            } else if (isPast) {
+              badgeHtml = '<span class="status-pill pill-completed">Completed</span>';
+              rowStyle = 'opacity: 0.68; background: rgba(6, 9, 17, 0.45);';
+            } else if (nowMs >= startMs && nowMs < endMs) {
+              badgeHtml = '<span class="status-pill pill-active">In Progress</span>';
+              rowStyle = 'border-color: rgba(16, 185, 129, 0.5); background: rgba(6, 78, 59, 0.22);';
+            } else if (nowMs >= alertMs && nowMs < startMs) {
+              badgeHtml = '<span class="status-pill pill-alerting">ALERTING!</span>';
+              rowStyle = 'border-color: rgba(250, 204, 21, 0.85); background: rgba(120, 53, 15, 0.25);';
+            } else {
+              badgeHtml = '<span class="status-pill pill-upcoming">Upcoming</span>';
+            }
+
+            var actionBtnHtml = !isPast
+              ? m.skipped
+                ? '<button type="button" data-skip-index="' + m.index + '" class="skip-row-btn is-restore">Restore</button>'
+                : '<button type="button" data-skip-index="' + m.index + '" class="skip-row-btn">Skip</button>'
+              : '';
+
+            return (
+              '<div class="mission-row-card" style="' + rowStyle + '">' +
+                '<div class="mission-row-left">' +
+                  '<div class="mission-index-box">#' + m.index + '</div>' +
+                  '<div class="min-w-0">' +
+                    '<div class="flex items-center gap-1.5 flex-wrap">' +
+                      '<span class="text-xs text-amber-300 font-semibold">Alert:</span>' +
+                      '<span class="font-mono text-xs sm:text-sm" style="' + alertTimeStyle + '">' + formatTimeWithSeconds(m.alertTime) + '</span>' +
+                    '</div>' +
+                    '<div class="text-[11px] text-slate-400 font-mono">' +
+                      'Starts: <span style="' + startTimeStyle + '">' + formatTimeWithSeconds(m.startTime) + '</span>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="mission-row-right">' +
+                  badgeHtml +
+                  actionBtnHtml +
+                '</div>' +
+              '</div>'
+            );
+          })
+          .join('');
+      }
+
+      function tick() {
+        var now = new Date();
+        var nowMs = now.getTime();
+
+        if (els.liveClock) els.liveClock.textContent = formatTimeWithSeconds(now);
+        if (state.activeAlarmMission) updateOverlayCountdown();
+
+        var restorableSkipped = getLastRestorableSkippedMission(nowMs);
+        if (els.undoSkipBtn && els.undoSkipBtnText) {
+          if (restorableSkipped) {
+            els.undoSkipBtn.classList.remove('hidden');
+            els.undoSkipBtnText.textContent = 'Undo Skip (#' + restorableSkipped.index + ')';
+          } else {
+            els.undoSkipBtn.classList.add('hidden');
+          }
+        }
+
+        if (!state.isActive) {
+          var nextPreview = getNextSkippableMission(nowMs);
+          if (nextPreview) {
+            var diff = nextPreview.alertTime.getTime() - nowMs;
+            if (els.countdownLabel) els.countdownLabel.textContent = 'Preview: Mission #' + nextPreview.index + ' Pre-Mission Alert';
+            if (els.countdownTimer) els.countdownTimer.textContent = diff > 0 ? formatDuration(diff) : '00:00';
+            if (els.countdownSubtext) {
+              els.countdownSubtext.innerHTML =
+                'Alert at <span class="text-amber-300 font-mono font-semibold">' +
+                formatTimeWithSeconds(nextPreview.alertTime) +
+                '</span> • Tap <span class="text-amber-300 font-semibold">Activate Alerts</span> to arm';
+            }
+            if (els.skipNextWrapper) els.skipNextWrapper.classList.remove('hidden');
+            if (els.skipNextMissionBtn) els.skipNextMissionBtn.classList.remove('hidden');
+            if (els.skipNextBtnText) els.skipNextBtnText.textContent = 'Skip Mission #' + nextPreview.index;
+          } else {
+            if (els.countdownLabel) els.countdownLabel.textContent = 'All Preview Missions Skipped';
+            if (els.countdownTimer) els.countdownTimer.textContent = '--:--';
+            if (els.countdownSubtext) els.countdownSubtext.textContent = 'Tap Undo Skip below to restore your mission.';
+            if (els.skipNextMissionBtn) els.skipNextMissionBtn.classList.add('hidden');
+            if (els.skipNextWrapper) {
+              els.skipNextWrapper.classList.toggle('hidden', !restorableSkipped);
+            }
+          }
+          return;
+        }
+
+        var nextEvent = null;
+        var allFinished = true;
+
+        for (var i = 0; i < state.missions.length; i++) {
+          var m = state.missions[i];
+          var alertMs = m.alertTime.getTime();
+          var startMs = m.startTime.getTime();
+          var endMs = startMs + 5 * 60 * 1000;
+
+          if (m.skipped) continue;
+
+          if (!m.alerted && nowMs >= alertMs && nowMs < startMs) {
+            m.alerted = true;
+            startContinuousAlarm({
+              tag: 'MISSION ALERT — ' + state.leadSeconds + 'S WARNING',
+              title: 'Mission #' + m.index + ' at ' + formatTimeWithSeconds(m.startTime),
+              sub: 'Equip DJ-R3X / Chopper / BB-8 & move to the zone!',
+              missionObj: m,
+              isTest: false
+            });
+            sendSystemNotification(
+              'DroidTycoon: Mission #' + m.index + ' in ' + state.leadSeconds + 's!',
+              'Starts at ' + formatTimeWithSeconds(m.startTime) + '. Tap to stop alarm!'
+            );
+            renderScheduleList(now);
+          }
+
+          if (!m.startedNotified && nowMs >= startMs && nowMs < startMs + 10000) {
+            m.startedNotified = true;
+            if (!state.alarmLoopTimer) {
+              playDroidChime('start');
+              triggerVibration([250, 100, 250]);
+            }
+            renderScheduleList(now);
+          }
+
+          if (nowMs < endMs) allFinished = false;
+
+          if (!nextEvent) {
+            if (nowMs < alertMs) nextEvent = { type: 'alert', mission: m, targetMs: alertMs };
+            else if (nowMs < startMs) nextEvent = { type: 'start', mission: m, targetMs: startMs };
+            else if (nowMs < endMs) nextEvent = { type: 'active', mission: m, targetMs: endMs };
+          }
+        }
+
+        if (allFinished) {
+          if (restorableSkipped) {
+            if (els.statusDot) els.statusDot.style.background = '#facc15';
+            if (els.statusText) els.statusText.textContent = 'Remaining Missions Skipped';
+            if (els.nextTargetBadge) els.nextTargetBadge.textContent = 'Skipped';
+            if (els.countdownLabel) els.countdownLabel.textContent = 'All Remaining Missions Skipped';
+            if (els.countdownTimer) els.countdownTimer.textContent = '--:--';
+            if (els.countdownSubtext) els.countdownSubtext.textContent = 'Tap Undo Skip below if you skipped by mistake.';
+            if (els.skipNextWrapper) els.skipNextWrapper.classList.remove('hidden');
+            if (els.skipNextMissionBtn) els.skipNextMissionBtn.classList.add('hidden');
+            return;
+          }
+
+          state.isActive = false;
+          syncControlStyles();
+          renderScheduleList(now);
+          if (els.statusDot) els.statusDot.style.background = '#34d399';
+          if (els.statusText) els.statusText.textContent = 'All Scheduled Missions Complete';
+          if (els.nextTargetBadge) els.nextTargetBadge.textContent = 'Done';
+          if (els.countdownLabel) els.countdownLabel.textContent = 'Session Complete';
+          if (els.countdownTimer) els.countdownTimer.textContent = '00:00';
+          if (els.countdownSubtext) els.countdownSubtext.textContent = 'All active missions finished or skipped.';
+          if (els.skipNextWrapper) els.skipNextWrapper.classList.add('hidden');
+          return;
+        }
+
+        if (nextEvent) {
+          var remaining = nextEvent.targetMs - nowMs;
+          if (els.countdownTimer) els.countdownTimer.textContent = formatDuration(remaining);
+          if (els.skipNextWrapper) els.skipNextWrapper.classList.remove('hidden');
+          if (els.skipNextMissionBtn) els.skipNextMissionBtn.classList.remove('hidden');
+          if (els.skipNextBtnText) els.skipNextBtnText.textContent = 'Skip Mission #' + nextEvent.mission.index;
+
+          if (nextEvent.type === 'alert') {
+            if (els.statusDot) els.statusDot.style.background = '#38bdf8';
+            if (els.statusText) els.statusText.textContent = 'Tracking Active';
+            if (els.nextTargetBadge) els.nextTargetBadge.textContent = 'Mission #' + nextEvent.mission.index + ' of ' + state.missions.length;
+            if (els.countdownLabel) els.countdownLabel.textContent = 'Countdown to Mission #' + nextEvent.mission.index + ' Alert';
+            if (els.countdownSubtext) {
+              els.countdownSubtext.innerHTML =
+                'Alert at <span class="text-amber-300 font-mono font-semibold">' +
+                formatTimeWithSeconds(nextEvent.mission.alertTime) +
+                '</span> • Starts <span class="text-slate-200 font-mono">' +
+                formatTimeWithSeconds(nextEvent.mission.startTime) +
+                '</span>';
+            }
+          } else if (nextEvent.type === 'start') {
+            if (els.statusDot) els.statusDot.style.background = '#facc15';
+            if (els.statusText) els.statusText.textContent = 'Pre-Mission Warning Window!';
+            if (els.nextTargetBadge) els.nextTargetBadge.textContent = 'Mission #' + nextEvent.mission.index + ' Starting';
+            if (els.countdownLabel) els.countdownLabel.textContent = 'Mission #' + nextEvent.mission.index + ' Begins In';
+            if (els.countdownSubtext) els.countdownSubtext.textContent = 'Get to the Rock Field, Arena, or Sarlacc Pit now!';
+          } else {
+            if (els.statusDot) els.statusDot.style.background = '#34d399';
+            if (els.statusText) els.statusText.textContent = 'Mission Live Now!';
+            if (els.nextTargetBadge) els.nextTargetBadge.textContent = 'Mission #' + nextEvent.mission.index + ' Active';
+            if (els.countdownLabel) els.countdownLabel.textContent = 'Mission #' + nextEvent.mission.index + ' Ends In';
+            if (els.countdownSubtext) els.countdownSubtext.textContent = 'Next alert countdown will resume automatically after.';
+          }
+        }
+      }
+
+      els.viewModeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mode = btn.dataset.viewMode;
+          if (mode === 'auto' || mode === 'phone' || mode === 'tablet') {
+            state.viewMode = mode;
+            savePreferences();
+            applyViewMode();
+            var labelMap = {
+              auto: 'Auto responsive layout enabled',
+              phone: 'Switched to Phone Mode',
+              tablet: 'Switched to Tablet Mode'
+            };
+            showToast(labelMap[mode]);
+          }
+        });
+      });
+
+      function adjustStartTimeByMinutes(deltaMins) {
+        var current = parseStartTimeInput();
+        current.setMinutes(current.getMinutes() + deltaMins);
+        if (els.missionStartTime) els.missionStartTime.value = formatTimeInputValue(current);
+        if (state.isActive) state.missions = buildMissionSchedule(true);
+        renderScheduleList();
+      }
+
+      if (els.snapNext5Btn) {
+        els.snapNext5Btn.addEventListener('click', function () {
+          if (els.missionStartTime) els.missionStartTime.value = formatTimeInputValue(getNextFiveMinuteMark());
+          if (state.isActive) state.missions = buildMissionSchedule(true);
+          renderScheduleList();
+          showToast('Snapped to next :00 / :05 mark');
+        });
+      }
+
+      if (els.nowPlus30Btn) {
+        els.nowPlus30Btn.addEventListener('click', function () {
+          var d = new Date(Date.now() + 30 * 60 * 1000);
+          if (els.missionStartTime) els.missionStartTime.value = formatTimeInputValue(d);
+          if (state.isActive) state.missions = buildMissionSchedule(true);
+          renderScheduleList();
+          showToast('Set to 30 minutes from now');
+        });
+      }
+
+      els.adjustTimeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          adjustStartTimeByMinutes(parseInt(btn.dataset.adjust, 10));
+        });
+      });
+
+      if (els.missionStartTime) {
+        els.missionStartTime.addEventListener('change', function () {
+          if (state.isActive) state.missions = buildMissionSchedule(true);
+          renderScheduleList();
+        });
+      }
+
+      if (els.decMissionsBtn) {
+        els.decMissionsBtn.addEventListener('click', function () {
+          if (state.missionCount > 1) {
+            state.missionCount--;
+            savePreferences();
+            if (state.isActive) state.missions = buildMissionSchedule(true);
+            syncControlStyles();
+            renderScheduleList();
+          }
+        });
+      }
+
+      if (els.incMissionsBtn) {
+        els.incMissionsBtn.addEventListener('click', function () {
+          if (state.missionCount < 20) {
+            state.missionCount++;
+            savePreferences();
+            if (state.isActive) state.missions = buildMissionSchedule(true);
+            syncControlStyles();
+            renderScheduleList();
+          }
+        });
+      }
+
+      if (els.missionCount) {
+        els.missionCount.addEventListener('change', function () {
+          var val = parseInt(els.missionCount.value, 10);
+          if (isNaN(val) || val < 1) val = 1;
+          if (val > 20) val = 20;
+          state.missionCount = val;
+          savePreferences();
+          if (state.isActive) state.missions = buildMissionSchedule(true);
+          syncControlStyles();
+          renderScheduleList();
+        });
+      }
+
+      els.cycleBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var val = btn.dataset.cycle;
+          if (val === 'custom') {
+            state.isCustomCycle = true;
+            state.cycleMinutes = els.customCycleInput ? parseInt(els.customCycleInput.value, 10) || 35 : 35;
+          } else {
+            state.isCustomCycle = false;
+            state.cycleMinutes = parseInt(val, 10);
+          }
+          savePreferences();
+          if (state.isActive) state.missions = buildMissionSchedule(true);
+          syncControlStyles();
+          renderScheduleList();
+        });
+      });
+
+      if (els.customCycleInput) {
+        els.customCycleInput.addEventListener('change', function () {
+          var val = parseInt(els.customCycleInput.value, 10);
+          if (isNaN(val) || val < 2) val = 2;
+          if (val > 180) val = 180;
+          state.cycleMinutes = val;
+          savePreferences();
+          if (state.isActive) state.missions = buildMissionSchedule(true);
+          syncControlStyles();
+          renderScheduleList();
+        });
+      }
+
+      els.leadBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.leadSeconds = parseInt(btn.dataset.lead, 10);
+          savePreferences();
+          if (state.isActive) state.missions = buildMissionSchedule(true);
+          syncControlStyles();
+          renderScheduleList();
+        });
+      });
+
+      els.durationBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.alarmDurationSec = parseInt(btn.dataset.duration, 10);
+          savePreferences();
+          syncControlStyles();
+        });
+      });
+
+      if (els.startAlertsBtn) {
+        els.startAlertsBtn.addEventListener('click', async function () {
+          ensureAudioContext();
+          await requestNotificationPermission();
+          if (!state.wakeLock) await requestWakeLock();
+
+          state.missions = buildMissionSchedule(state.isActive);
+          state.isActive = true;
+          stopContinuousAlarm(true);
+
+          var activeCount = state.missions.filter(function (m) {
+            return !m.skipped;
+          }).length;
+          syncControlStyles();
+          renderScheduleList();
+          tick();
+          showToast('Alerts armed for ' + activeCount + ' active mission' + (activeCount !== 1 ? 's' : '') + '!');
+        });
+      }
+
+      if (els.stopAlertsBtn) {
+        els.stopAlertsBtn.addEventListener('click', function () {
+          state.previewSkippedIndices = new Set(
+            state.missions
+              .filter(function (m) {
+                return m.skipped;
+              })
+              .map(function (m) {
+                return m.index;
+              })
+          );
+          state.isActive = false;
+          state.missions = [];
+          stopContinuousAlarm(true);
+          if (els.statusDot) els.statusDot.style.background = '#64748b';
+          if (els.statusText) els.statusText.textContent = 'Stopped — Standby';
+          if (els.nextTargetBadge) els.nextTargetBadge.textContent = 'Paused';
+          if (els.countdownLabel) els.countdownLabel.textContent = 'Time Until Next Pre-Mission Alert';
+          if (els.countdownSubtext) {
+            els.countdownSubtext.innerHTML =
+              'Set your next mission time and tap <span class="text-amber-300 font-semibold">Activate Alerts</span>';
+          }
+          syncControlStyles();
+          renderScheduleList();
+          tick();
+          showToast('Mission alerts stopped.');
+        });
+      }
+
+      if (els.skipNextMissionBtn) {
+        els.skipNextMissionBtn.addEventListener('click', function () {
+          var nextMission = getNextSkippableMission();
+          if (nextMission) toggleMissionSkip(nextMission.index, true);
+        });
+      }
+
+      if (els.undoSkipBtn) {
+        els.undoSkipBtn.addEventListener('click', function () {
+          var restorable = getLastRestorableSkippedMission();
+          if (restorable) toggleMissionSkip(restorable.index, false);
+        });
+      }
+
+      if (els.restoreAllSkipsBtn) {
+        els.restoreAllSkipsBtn.addEventListener('click', restoreAllSkippedMissions);
+      }
+
+      if (els.scheduleList) {
+        els.scheduleList.addEventListener('click', function (e) {
+          var btn = e.target.closest('.skip-row-btn');
+          if (!btn) return;
+          var idx = parseInt(btn.dataset.skipIndex, 10);
+          if (!isNaN(idx)) toggleMissionSkip(idx);
+        });
+      }
+
+      if (els.testAudioBtn) {
+        els.testAudioBtn.addEventListener('click', function () {
+          startContinuousAlarm({
+            tag: 'TEST ALARM — LOOPING',
+            title: 'Droid Alert Active!',
+            sub: 'This repeats sound & vibration until you tap STOP ALARM.',
+            isTest: true
+          });
+        });
+      }
+
+      if (els.stopAlarmModalBtn) {
+        els.stopAlarmModalBtn.addEventListener('click', function () {
+          stopContinuousAlarm(false);
+        });
+      }
+
+      if (els.skipAndSilenceModalBtn) {
+        els.skipAndSilenceModalBtn.addEventListener('click', function () {
+          if (state.activeAlarmMission && !state.activeAlarmMission.isTest) {
+            toggleMissionSkip(state.activeAlarmMission.index, true);
+          } else {
+            stopContinuousAlarm(false);
+          }
+        });
+      }
+
+      if (els.wakeLockBtn) {
+        els.wakeLockBtn.addEventListener('click', async function () {
+          if (state.wakeLock) {
+            await releaseWakeLock();
+            showToast('Screen Wake Lock turned off.');
+          } else {
+            var ok = await requestWakeLock();
+            if (ok) showToast('Screen will stay awake during your session!');
+          }
+        });
+      }
+
+      if (els.toggleGuideBtn && els.guideContent && els.guideChevron) {
+        els.toggleGuideBtn.addEventListener('click', function () {
+          var isHidden = els.guideContent.classList.contains('hidden');
+          els.guideContent.classList.toggle('hidden', !isHidden);
+          els.guideChevron.textContent = isHidden ? '▲' : '▼';
+        });
+      }
+
+      loadPreferences();
+      if (els.missionStartTime) {
+        els.missionStartTime.value = formatTimeInputValue(getNextFiveMinuteMark());
+      }
+      syncControlStyles();
+      renderScheduleList();
+      updateAudioBadge();
+      tick();
+      setInterval(tick, 1000);
+    })();
+  </script>
+</body>
+</html>
