@@ -52,17 +52,23 @@
       font-size: 1.4rem;
       letter-spacing: 0.4px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
     }
 
-    .badge-count {
+    .badge-count, .badge-ver {
       font-size: 0.8rem;
       background: var(--panel-alt);
       border: 1px solid var(--border);
       padding: 3px 8px;
       border-radius: 999px;
       color: var(--muted);
+    }
+
+    .badge-ver {
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.4);
     }
 
     .voice-bar {
@@ -124,6 +130,18 @@
     }
 
     .voice-status strong { color: var(--accent); }
+
+    .debug-log {
+      display: none;
+      background: rgba(248, 81, 73, 0.12);
+      border: 1px solid var(--danger);
+      color: #fecaca;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+    }
 
     .section-title {
       font-size: 1.05rem;
@@ -305,7 +323,11 @@
 
   <header>
     <div>
-      <h1>Cantina Trader Tracker <span class="badge-count" id="droidCountBadge">114 Droids</span></h1>
+      <h1>
+        Cantina Trader Tracker
+        <span class="badge-ver" id="appVersionBadge">v1.005</span>
+        <span class="badge-count" id="droidCountBadge">114 Droids</span>
+      </h1>
     </div>
     <div class="voice-bar">
       <button id="globalMicBtn" class="btn-mic" onclick="startVoice()">🎤 Voice Command</button>
@@ -318,6 +340,8 @@
     <span>Try saying: <strong>"Trader 1, DRK-1 gold"</strong>, <strong>"Trader 3, Mouse default"</strong>, or <strong>"Clear trader 1"</strong></span>
     <span id="heardText"></span>
   </div>
+
+  <div class="debug-log" id="debugLog"></div>
 
   <h2 class="section-title">Cantina Traders (4 Slots)</h2>
   <div class="traders-grid" id="tradersGrid"></div>
@@ -346,6 +370,16 @@
   <div class="droid-grid" id="droidGrid"></div>
 
 <script>
+var APP_VERSION = "v1.005";
+
+function logDebug(msg) {
+  var el = document.getElementById("debugLog");
+  if (el) {
+    el.style.display = "block";
+    el.textContent += (el.textContent ? "\n" : "") + msg;
+  }
+}
+
 var TIERS = ["Default", "Gold", "Diamond", "Rainbow", "Beskar", "Galactic"];
 
 var TIER_COLORS = {
@@ -769,122 +803,4 @@ function parseVoiceCommand(rawTranscript, forcedTraderIdx) {
 
   var matchedDroid = null;
   var normRem = remainder.replace(/[^a-z0-9\s]/g, "").trim();
-  var compactRem = normRem.replace(/\s+/g, "");
-
-  for (var i = 0; i < allDroids.length; i++) {
-    var dName = allDroids[i].name;
-    var normDroid = dName.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
-    var compactDroid = normDroid.replace(/\s+/g, "");
-    var reDroid = normDroid ? new RegExp("\\b" + normDroid.replace(/\s+/g, "\\s+") + "\\b") : null;
-
-    if (
-      normRem === normDroid ||
-      compactRem === compactDroid ||
-      (normRem.length > 0 && reDroid && reDroid.test(normRem)) ||
-      (compactRem.length >= 2 && compactDroid.length >= 2 && compactRem.indexOf(compactDroid) !== -1)
-    ) {
-      matchedDroid = dName;
-      break;
-    }
-  }
-
-  if (!matchedDroid && normRem.length >= 2) {
-    for (var j = 0; j < allDroids.length; j++) {
-      var firstWord = allDroids[j].name.toLowerCase().split(/[\s-]/)[0];
-      if (firstWord.length >= 3 && (normRem === firstWord || normRem.indexOf(firstWord) === 0)) {
-        matchedDroid = allDroids[j].name;
-        break;
-      }
-    }
-  }
-
-  if (matchedDroid) {
-    var emptyIdx = -1;
-    for (var e = 0; e < traders.length; e++) {
-      if (!traders[e].droid) { emptyIdx = e; break; }
-    }
-    var targetIdx = traderIdx !== null ? traderIdx : (emptyIdx !== -1 ? emptyIdx : 0);
-
-    traders[targetIdx].droid = matchedDroid;
-    traders[targetIdx].tier = detectedTier;
-    saveState();
-    renderTraders();
-    return "Trader " + (targetIdx + 1) + " → " + matchedDroid + " (" + detectedTier + ') [heard: "' + rawTranscript + '"]';
-  }
-
-  return 'No match for "' + (remainder || rawTranscript) + '" (heard: "' + rawTranscript + '")';
-}
-
-function startVoice(forcedTraderIdx) {
-  var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) {
-    alert("Your browser does not support Speech Recognition. Try Chrome on Android or Safari on iPad.");
-    return;
-  }
-
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-  }
-
-  var micBtn = document.getElementById("globalMicBtn");
-  var heardSpan = document.getElementById("heardText");
-  var recognition = new SpeechRecognition();
-  recognition.lang = "en-US";
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 3;
-
-  micBtn.classList.add("listening");
-  micBtn.textContent = "Listening...";
-  heardSpan.textContent = typeof forcedTraderIdx === "number"
-    ? "Listening for Trader " + (forcedTraderIdx + 1) + "..."
-    : "Listening...";
-
-  recognition.onresult = function (event) {
-    var res = event.results[0];
-    var bestFeedback = null;
-    var fallbackMsg = "";
-
-    for (var i = 0; i < res.length; i++) {
-      var transcript = res[i].transcript;
-      var outcome = parseVoiceCommand(transcript, forcedTraderIdx);
-      if (outcome.indexOf("No match") !== 0) {
-        bestFeedback = outcome;
-        break;
-      }
-      if (!fallbackMsg) fallbackMsg = outcome;
-    }
-
-    heardSpan.innerHTML = "<strong>" + escHtml(bestFeedback || fallbackMsg) + "</strong>";
-  };
-
-  recognition.onerror = function (event) {
-    heardSpan.textContent = "Mic error: " + event.error;
-  };
-
-  recognition.onend = function () {
-    micBtn.classList.remove("listening");
-    micBtn.textContent = "🎤 Voice Command";
-  };
-
-  recognition.start();
-}
-
-function speakTraders() {
-  if (!("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  var lines = [];
-  for (var i = 0; i < traders.length; i++) {
-    var t = traders[i];
-    lines.push(t.droid ? ("Trader " + (i + 1) + " needs " + t.tier + " " + t.droid + ".") : ("Trader " + (i + 1) + " is empty."));
-  }
-  var utter = new SpeechSynthesisUtterance(lines.join(" "));
-  utter.rate = 1.02;
-  window.speechSynthesis.speak(utter);
-}
-
-renderTraders();
-renderWatchlist();
-renderDirectory();
-</script>
-</body>
-</html>
+  var compactRem = normRem.replace(/\
