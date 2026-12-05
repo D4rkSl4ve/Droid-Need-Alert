@@ -3,723 +3,468 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Cantina Trader & Droid Tracker</title>
+  <title>Droid Foundry & Cantina Hub</title>
   <style>
     :root {
-      --bg: #0d1117;
-      --panel: #161b22;
-      --panel-alt: #1f2630;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
+      --bg: #070b12;
+      --panel: #101724;
+      --panel-alt: #172133;
+      --border: #26354d;
+      --text: #eef4fb;
+      --muted: #8fa1b9;
       --accent: #38bdf8;
-      --accent-glow: rgba(56, 189, 248, 0.25);
-      --danger: #f85149;
-      --success: #3fb950;
-
-      /* Rarity Colors */
-      --common: #9ca3af;
-      --rare: #3b82f6;
-      --epic: #a855f7;
-      --legendary: #f59e0b;
-      --mythic: #ef4444;
-      --iconic: #10b981;
-
-      /* Tier Colors */
-      --tier-default: #6e7681;
-      --tier-gold: #eab308;
-      --tier-diamond: #38bdf8;
-      --tier-rainbow: #ec4899;
-      --tier-beskar: #cbd5e1;
-      --tier-galactic: #8b5cf6;
+      --gold: #f59e0b;
+      --success: #34d399;
+      --glow: rgba(56, 189, 248, 0.22);
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; }
+
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.12), transparent 35%),
+        radial-gradient(circle at 85% 15%, rgba(245, 158, 11, 0.10), transparent 35%),
+        var(--bg);
       color: var(--text);
-      padding: 16px;
-      max-width: 1160px;
-      margin-inline: auto;
+      min-height: 100vh;
     }
 
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 18px;
-      padding-bottom: 14px;
+    .topbar {
       border-bottom: 1px solid var(--border);
+      background: rgba(16, 23, 36, 0.9);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
 
-    h1 {
-      margin: 0;
-      font-size: 1.4rem;
-      letter-spacing: 0.4px;
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 18px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      justify-content: space-between;
+      gap: 12px;
     }
 
-    .badge-count, .badge-ver {
-      font-size: 0.8rem;
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      padding: 3px 8px;
-      border-radius: 999px;
-      color: var(--muted);
-    }
-
-    .badge-ver {
-      color: var(--accent);
-      border-color: rgba(56, 189, 248, 0.4);
-    }
-
-    .voice-bar {
+    .brand {
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
       gap: 10px;
-      align-items: center;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      font-size: 1.05rem;
     }
 
-    button {
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--panel-alt);
-      color: var(--text);
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      display: inline-flex;
+    .ver-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--accent);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      text-decoration: none;
+      color: var(--text);
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
       transition: 0.15s ease;
     }
 
-    button:active { transform: scale(0.97); }
-
-    .btn-mic {
-      background: #0c4a6e;
+    .nav-btn:hover {
       border-color: var(--accent);
-      color: #e0f2fe;
-      box-shadow: 0 0 14px var(--accent-glow);
     }
 
-    .btn-mic.listening {
-      background: #7f1d1d;
-      border-color: var(--danger);
-      color: #fee2e2;
-      animation: pulse 1.2s infinite;
+    .nav-btn.primary {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      border-color: var(--accent);
+      box-shadow: 0 0 16px var(--glow);
     }
 
-    @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(248, 81, 73, 0.6); }
-      50% { box-shadow: 0 0 0 10px rgba(248, 81, 73, 0); }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 22px 18px 44px;
     }
 
-    .voice-status {
-      background: var(--panel);
-      border: 1px dashed var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      margin-bottom: 18px;
-      font-size: 0.92rem;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
+    /* Star Wars / Droid Tycoon Hero Banner */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: linear-gradient(125deg, #111b2e 0%, #0b111c 58%, #1a1526 100%);
+      padding: 26px;
+      margin-bottom: 24px;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 20px;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
     }
 
-    .voice-status strong { color: var(--accent); }
+    @media (max-width: 820px) {
+      .hero { grid-template-columns: 1fr; }
+    }
 
-    /* Traders Grid */
-    .section-title {
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 1.9rem;
+      line-height: 1.15;
+    }
+
+    .hero p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.55;
+      max-width: 62ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .holo-bay {
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(7, 11, 18, 0.72);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .holo-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .droid-svg-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .stat-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .stat-num {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 8px 0 14px;
+    }
+
+    .section-header h2 {
+      margin: 0;
       font-size: 1.05rem;
       text-transform: uppercase;
       letter-spacing: 1px;
       color: var(--muted);
-      margin: 0 0 12px 0;
     }
 
-    .traders-grid {
+    .modules-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 14px;
-      margin-bottom: 26px;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
     }
 
-    .trader-card {
+    .module-card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 14px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .module-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
       gap: 10px;
-      position: relative;
     }
 
-    .trader-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .module-title {
+      margin: 0 0 6px;
+      font-size: 1.15rem;
     }
 
-    .trader-label {
-      font-weight: 700;
-      font-size: 1rem;
-      color: var(--accent);
-    }
-
-    .trader-actions {
-      display: flex;
-      gap: 6px;
-    }
-
-    .icon-btn {
-      padding: 6px 9px;
-      font-size: 0.85rem;
-      border-radius: 8px;
-    }
-
-    .btn-traded {
-      background: rgba(63, 185, 80, 0.15);
-      border-color: var(--success);
-      color: var(--success);
-    }
-
-    select, input[type="text"] {
-      width: 100%;
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 0.95rem;
-    }
-
-    select:focus, input:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-
-    .active-pill {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--panel-alt);
-      padding: 10px 12px;
-      border-radius: 10px;
-      border-left: 4px solid var(--border);
-      min-height: 46px;
-      gap: 8px;
-    }
-
-    .active-pill.empty {
+    .module-desc {
+      margin: 0;
       color: var(--muted);
-      font-style: italic;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
+      line-height: 1.45;
     }
 
-    .tier-badge {
+    .module-ver {
       font-size: 0.75rem;
       font-weight: 700;
-      text-transform: uppercase;
       padding: 3px 8px;
-      border-radius: 6px;
-      background: #222;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--gold);
       white-space: nowrap;
     }
 
-    /* Extra Watchlist */
-    .watchlist-box {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 26px;
-    }
-
-    .watchlist-items {
+    .module-actions {
       display: flex;
-      flex-direction: column;
+      flex-wrap: wrap;
       gap: 8px;
     }
 
-    .watch-row {
-      display: grid;
-      grid-template-columns: 1.3fr 0.9fr 1.8fr auto;
-      gap: 8px;
-      align-items: center;
+    .embed-panel {
+      display: none;
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 0 24px var(--glow);
+    }
+
+    .embed-panel.active {
+      display: block;
+    }
+
+    .embed-bar {
       background: var(--panel-alt);
-      padding: 8px 10px;
-      border-radius: 10px;
-      border-left: 4px solid var(--accent);
-    }
-
-    @media (max-width: 650px) {
-      .watch-row { grid-template-columns: 1fr 1fr; }
-    }
-
-    /* Droid Browser */
-    .browser-controls {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .browser-controls input { flex: 1 1 220px; }
-    .browser-controls select { flex: 0 1 175px; }
-
-    .droid-grid {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      justify-content: space-between;
+      align-items: center;
       gap: 10px;
     }
 
-    @media (max-width: 960px) {
-      .droid-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    }
-
-    @media (max-width: 560px) {
-      .droid-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-
-    .droid-chip {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      border-top: 3px solid var(--common);
-    }
-
-    .droid-chip[data-rarity="Rare"] { border-top-color: var(--rare); }
-    .droid-chip[data-rarity="Epic"] { border-top-color: var(--epic); }
-    .droid-chip[data-rarity="Legendary"] { border-top-color: var(--legendary); }
-    .droid-chip[data-rarity="Mythic"] { border-top-color: var(--mythic); }
-    .droid-chip[data-rarity="Iconic"] { border-top-color: var(--iconic); }
-
-    .droid-name { font-weight: 700; font-size: 0.95rem; }
-    .droid-meta { font-size: 0.75rem; color: var(--muted); }
-
-    .chip-btns {
-      display: flex;
-      gap: 4px;
-      margin-top: 4px;
-      flex-wrap: wrap;
-    }
-
-    .chip-btns button {
-      padding: 4px 6px;
-      font-size: 0.75rem;
-      border-radius: 6px;
-      flex: 1;
-      justify-content: center;
+    iframe.module-frame {
+      width: 100%;
+      height: 820px;
+      border: 0;
+      display: block;
+      background: #0d1117;
     }
   </style>
 </head>
 <body>
-
-  <header>
-    <div>
-      <h1>
-        Cantina Trader Tracker
-        <span class="badge-ver">v1.011</span>
-        <span class="badge-count" id="droidCountBadge">114 Droids</span>
-      </h1>
-    </div>
-    <div class="voice-bar">
-      <button id="globalMicBtn" class="btn-mic" onclick="startVoice()">🎤 Voice Command</button>
-      <button onclick="speakTraders()">🔊 Read Traders</button>
-      <button onclick="addCustomDroidPrompt()">+ Add Droid</button>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>⚔️ OUTER RIM DROID FOUNDRY</span>
+        <span class="ver-pill">Hub v1.000</span>
+      </div>
+      <nav class="nav-links">
+        <button class="nav-btn primary" id="toggleTraderBtn" onclick="toggleCantinaSection()">
+          Enable Cantina Trader
+        </button>
+        <a class="nav-btn" href="./cantina_trader.html">Open Full Page</a>
+      </nav>
     </div>
   </header>
 
-  <div class="voice-status" id="voiceStatus">
-    <span>Try saying: <strong>"Trader 1, DRK-1 gold"</strong>, <strong>"Trader two B2EMO default"</strong>, or <strong>"Clear trader 1"</strong></span>
-    <span id="heardText"></span>
-  </div>
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">✦ Droid Tycoon Command Deck</div>
+        <h1>Cantina & Foundry Operations Hub</h1>
+        <p>
+          Central command for your droid roster, cantina trade slots, and upcoming tycoon tools.
+          Roster data syncs automatically from <code>droids.js</code> whenever a new CSV is imported.
+        </p>
+        <div class="hero-actions">
+          <button class="nav-btn primary" onclick="toggleCantinaSection(true)">
+            ⚡ Enable Cantina Trader Section
+          </button>
+          <a class="nav-btn" href="./cantina_trader.html">Launch cantina_trader.html (v1.011)</a>
+        </div>
+      </div>
 
-  <h2 class="section-title">Cantina Traders (4 Slots)</h2>
-  <div class="traders-grid" id="tradersGrid"></div>
-
-  <h2 class="section-title">Extra Needs / Fusion & Rebirth Watchlist</h2>
-  <div class="watchlist-box">
-    <div class="watchlist-items" id="watchlistItems"></div>
-    <p id="emptyWatchMsg" style="color: var(--muted); font-size: 0.9rem; margin: 4px 0;">
-      Tap <strong>+ Watch</strong> on any droid below to pin extra droids here with custom notes.
-    </p>
-  </div>
-
-  <h2 class="section-title">All Droids Directory</h2>
-  <div class="browser-controls">
-    <input type="text" id="searchInput" placeholder="Search droid name (e.g., DRK, B2EMO, R2)..." oninput="renderDirectory()" />
-    <select id="rarityFilter" onchange="renderDirectory()">
-      <option value="ALL">All Rarities</option>
-      <option value="Common">Common</option>
-      <option value="Rare">Rare</option>
-      <option value="Epic">Epic</option>
-      <option value="Legendary">Legendary</option>
-      <option value="Mythic">Mythic</option>
-      <option value="Iconic">Iconic</option>
-    </select>
-    <select id="classFilter" onchange="renderDirectory()">
-      <option value="ALL">All Classes</option>
-      <option value="Worker">Worker</option>
-      <option value="Astromech">Astromech</option>
-      <option value="Battle">Battle</option>
-      <option value="Protocol">Protocol</option>
-    </select>
-  </div>
-  <div class="droid-grid" id="droidGrid"></div>
-
-<script src="./droids.js"></script>
-<script>
-const TIERS = ["Default", "Gold", "Diamond", "Rainbow", "Beskar", "Galactic", "Stellar", "Kyber"];
-
-const TIER_COLORS = {
-  Default: "#8b949e",
-  Gold: "#eab308",
-  Diamond: "#38bdf8",
-  Rainbow: "#ec4899",
-  Beskar: "#cbd5e1",
-  Galactic: "#a855f7",
-  Stellar: "#f97316",
-  Kyber: "#22d3ee"
-};
-
-const RARITY_COLORS = {
-  Common: "#9ca3af",
-  Rare: "#3b82f6",
-  Epic: "#a855f7",
-  Legendary: "#f59e0b",
-  Mythic: "#ef4444",
-  Iconic: "#10b981"
-};
-
-const FALLBACK_DROIDS = [
-  { name: "Mouse", classType: "Worker", rarity: "Common" },
-  { name: "Pit", classType: "Worker", rarity: "Common" },
-  { name: "Gonk", classType: "Worker", rarity: "Common" },
-  { name: "Ion Probe", classType: "Worker", rarity: "Common" },
-  { name: "CB", classType: "Astromech", rarity: "Common" },
-  { name: "R3", classType: "Astromech", rarity: "Common" },
-  { name: "R5", classType: "Astromech", rarity: "Common" },
-  { name: "R8", classType: "Astromech", rarity: "Common" },
-  { name: "Quad Sentry", classType: "Astromech", rarity: "Common" },
-  { name: "Imperial Probe", classType: "Battle", rarity: "Common" },
-  { name: "B1 Battle", classType: "Battle", rarity: "Common" },
-  { name: "DRK-1 Probe", classType: "Battle", rarity: "Common" },
-  { name: "ID10", classType: "Battle", rarity: "Common" },
-  { name: "LFT-3R", classType: "Battle", rarity: "Common" }
-];
-
-const EXTERNAL_DROIDS = (typeof BASE_DROIDS !== "undefined" && Array.isArray(BASE_DROIDS) && BASE_DROIDS.length)
-  ? BASE_DROIDS
-  : FALLBACK_DROIDS;
-
-let customDroids = JSON.parse(localStorage.getItem("dt_custom_droids") || "[]");
-let traders = JSON.parse(localStorage.getItem("dt_traders") || JSON.stringify([
-  { droid: "", tier: "Default", note: "" },
-  { droid: "", tier: "Default", note: "" },
-  { droid: "", tier: "Default", note: "" },
-  { droid: "", tier: "Default", note: "" }
-]));
-let watchlist = JSON.parse(localStorage.getItem("dt_watchlist") || "[]");
-
-function getAllDroids() {
-  return [...EXTERNAL_DROIDS, ...customDroids];
-}
-
-function saveState() {
-  localStorage.setItem("dt_custom_droids", JSON.stringify(customDroids));
-  localStorage.setItem("dt_traders", JSON.stringify(traders));
-  localStorage.setItem("dt_watchlist", JSON.stringify(watchlist));
-}
-
-function renderTraders() {
-  const grid = document.getElementById("tradersGrid");
-  const allDroids = getAllDroids();
-  document.getElementById("droidCountBadge").textContent = `${allDroids.length} Droids`;
-
-  grid.innerHTML = traders.map((t, idx) => {
-    const droidObj = allDroids.find(d => d.name === t.droid);
-    const rarityColor = droidObj ? RARITY_COLORS[droidObj.rarity] : "var(--border)";
-    const tierColor = TIER_COLORS[t.tier] || "#8b949e";
-
-    return `
-      <div class="trader-card">
-        <div class="trader-header">
-          <span class="trader-label">TRADER ${idx + 1}</span>
-          <div class="trader-actions">
-            <button class="icon-btn" title="Voice set Trader ${idx + 1}" onclick="startVoice(${idx})">🎤</button>
-            <button class="icon-btn btn-traded" title="Mark Traded & Clear" onclick="clearTrader(${idx})">✓ Traded</button>
+      <div class="holo-bay">
+        <div class="holo-title">Astromech & Foundry Telemetry</div>
+        <div class="droid-svg-wrap">
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M16 26C16 15 23 9 32 9C41 9 48 15 48 26H16Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+            <circle cx="32" cy="18" r="5" fill="#f59e0b"/>
+            <circle cx="23" cy="21" r="2" fill="#38bdf8"/>
+            <rect x="14" y="29" width="36" height="24" rx="5" fill="#0f172a" stroke="#64748b" stroke-width="2.5"/>
+            <rect x="25" y="34" width="14" height="6" rx="2" fill="#38bdf8" opacity="0.75"/>
+            <line x1="10" y1="32" x2="10" y2="54" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+            <line x1="54" y1="32" x2="54" y2="54" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <div style="font-weight:700; font-size:1rem;">R-Series Foundry Link</div>
+            <div style="color:var(--muted); font-size:0.84rem;" id="syncStatus">Checking droids.js roster...</div>
           </div>
         </div>
-
-        <div class="active-pill ${t.droid ? "" : "empty"}" style="border-left-color: ${rarityColor}">
-          ${t.droid
-            ? `<span><strong>${t.droid}</strong>${droidObj && droidObj.classType ? ` <span style="color:var(--muted);font-size:0.8rem;">(${droidObj.classType})</span>` : ""}</span>
-               <span class="tier-badge" style="color:${tierColor}; border: 1px solid ${tierColor}">${t.tier}</span>`
-            : `<span>No droid assigned</span>`
-          }
+        <div class="stat-strip">
+          <div class="stat-box">
+            <div class="stat-num" id="hubDroidCount">--</div>
+            <div class="stat-label">Loaded Droids</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" style="color:var(--success);">ONLINE</div>
+            <div class="stat-label">Trader Module v1.011</div>
+          </div>
         </div>
-
-        <select onchange="updateTrader(${idx}, 'droid', this.value)">
-          <option value="">-- Select Droid --</option>
-          ${allDroids.map(d => `<option value="${d.name}" ${d.name === t.droid ? "selected" : ""}>${d.name} (${d.rarity}${d.classType ? " · " + d.classType : ""})</option>`).join("")}
-        </select>
-
-        <select onchange="updateTrader(${idx}, 'tier', this.value)">
-          ${TIERS.map(tier => `<option value="${tier}" ${tier === t.tier ? "selected" : ""}>${tier}</option>`).join("")}
-        </select>
-
-        <input type="text" placeholder="Optional note..." value="${t.note || ""}" oninput="updateTrader(${idx}, 'note', this.value)" />
       </div>
-    `;
-  }).join("");
-}
+    </section>
 
-function updateTrader(idx, field, val) {
-  traders[idx][field] = val;
-  saveState();
-  renderTraders();
-}
-
-function clearTrader(idx) {
-  traders[idx] = { droid: "", tier: "Default", note: "" };
-  saveState();
-  renderTraders();
-}
-
-function addToWatchlist(droidName) {
-  watchlist.push({ droid: droidName, tier: "Default", note: "" });
-  saveState();
-  renderWatchlist();
-}
-
-function updateWatch(idx, field, val) {
-  watchlist[idx][field] = val;
-  saveState();
-}
-
-function removeWatch(idx) {
-  watchlist.splice(idx, 1);
-  saveState();
-  renderWatchlist();
-}
-
-function renderWatchlist() {
-  const container = document.getElementById("watchlistItems");
-  const emptyMsg = document.getElementById("emptyWatchMsg");
-  emptyMsg.style.display = watchlist.length ? "none" : "block";
-
-  container.innerHTML = watchlist.map((item, idx) => `
-    <div class="watch-row">
-      <strong>${item.droid}</strong>
-      <select onchange="updateWatch(${idx}, 'tier', this.value)">
-        ${TIERS.map(t => `<option value="${t}" ${t === item.tier ? "selected" : ""}>${t}</option>`).join("")}
-      </select>
-      <input type="text" placeholder="What do you need this for? (e.g., Fusion, Rebirth)" value="${item.note || ""}" oninput="updateWatch(${idx}, 'note', this.value)" />
-      <button class="icon-btn" style="color:var(--danger)" onclick="removeWatch(${idx})">✕</button>
+    <div class="section-header">
+      <h2>Active Modules & Tools</h2>
     </div>
-  `).join("");
-}
 
-function renderDirectory() {
-  const q = document.getElementById("searchInput").value.trim().toLowerCase();
-  const rar = document.getElementById("rarityFilter").value;
-  const cls = document.getElementById("classFilter").value;
-  const grid = document.getElementById("droidGrid");
+    <section class="modules-grid">
+      <article class="module-card">
+        <div>
+          <div class="module-top">
+            <div>
+              <h3 class="module-title">Cantina Trader Tracker</h3>
+              <p class="module-desc">
+                Track 4 active cantina trader slots, tiers, fusion/rebirth watchlist items, and voice commands.
+              </p>
+            </div>
+            <span class="module-ver">v1.011</span>
+          </div>
+        </div>
+        <div class="module-actions">
+          <button class="nav-btn primary" onclick="toggleCantinaSection(true)">
+            Enable Section Here
+          </button>
+          <a class="nav-btn" href="./cantina_trader.html">Open Standalone</a>
+        </div>
+      </article>
 
-  const filtered = getAllDroids().filter(d => {
-    const matchName = d.name.toLowerCase().includes(q) || (d.classType && d.classType.toLowerCase().includes(q));
-    const matchRar = rar === "ALL" || d.rarity === rar;
-    const matchCls = cls === "ALL" || d.classType === cls;
-    return matchName && matchRar && matchCls;
-  });
+      <article class="module-card">
+        <div>
+          <div class="module-top">
+            <div>
+              <h3 class="module-title">Future Tycoon Tool Slot</h3>
+              <p class="module-desc">
+                Reserved for your next module—such as a Fusion planner, Rebirth checklist, or credit calculator.
+              </p>
+            </div>
+            <span class="module-ver">v1.000</span>
+          </div>
+        </div>
+        <div class="module-actions">
+          <button class="nav-btn" disabled style="opacity:0.6; cursor:not-allowed;">Planned Next</button>
+        </div>
+      </article>
+    </section>
 
-  grid.innerHTML = filtered.map(d => `
-    <div class="droid-chip" data-rarity="${d.rarity}">
-      <div class="droid-name">${d.name}</div>
-      <div class="droid-meta">${d.rarity}${d.classType ? " · " + d.classType : ""}</div>
-      <div class="chip-btns">
-        <button onclick="assignQuick(0, '${d.name.replace(/'/g, "\\'")}')">T1</button>
-        <button onclick="assignQuick(1, '${d.name.replace(/'/g, "\\'")}')">T2</button>
-        <button onclick="assignQuick(2, '${d.name.replace(/'/g, "\\'")}')">T3</button>
-        <button onclick="assignQuick(3, '${d.name.replace(/'/g, "\\'")}')">T4</button>
-        <button onclick="addToWatchlist('${d.name.replace(/'/g, "\\'")}')">+Watch</button>
+    <section class="embed-panel" id="cantinaEmbedPanel">
+      <div class="embed-bar">
+        <div>
+          <strong>Cantina Trader Tracker</strong>
+          <span class="module-ver" style="margin-left:8px;">v1.011</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <a class="nav-btn" href="./cantina_trader.html">Full Screen</a>
+          <button class="nav-btn" onclick="toggleCantinaSection(false)">Hide Section</button>
+        </div>
       </div>
-    </div>
-  `).join("");
-}
+      <iframe
+        id="cantinaFrame"
+        class="module-frame"
+        data-src="./cantina_trader.html"
+        title="Cantina Trader Tracker">
+      </iframe>
+    </section>
+  </main>
 
-function assignQuick(traderIdx, droidName) {
-  traders[traderIdx].droid = droidName;
-  saveState();
-  renderTraders();
-}
+  <script src="./droids.js"></script>
+  <script>
+    const countEl = document.getElementById("hubDroidCount");
+    const statusEl = document.getElementById("syncStatus");
 
-function addCustomDroidPrompt() {
-  const name = prompt("Enter new Droid Name:");
-  if (!name || !name.trim()) return;
-  const classType = prompt("Enter Class (Worker, Astromech, Battle, Protocol):", "Worker") || "Worker";
-  const rarity = prompt("Enter Rarity (Common, Rare, Epic, Legendary, Mythic, Iconic):", "Epic") || "Epic";
-  customDroids.push({ name: name.trim(), classType: classType.trim(), rarity: rarity.trim() });
-  saveState();
-  renderTraders();
-  renderDirectory();
-}
-
-function normalizeSpeech(str) {
-  return str
-    .toLowerCase()
-    .replace(/dark one|drk one|drk 1|d r k 1/g, "drk-1 probe")
-    .replace(/b two emo|b2 emo|b to emo|be too emo/g, "b2emo")
-    .replace(/b two mercenary|b2 mercenary|b to mercenary/g, "b2 mercenary")
-    .replace(/artoo detoo|r two d two|r2 d2/g, "r2-d2")
-    .replace(/artoo|r two/g, "r2")
-    .replace(/see three pee oh|c three p o|c three p zero/g, "c-3p0")
-    .replace(/bb eight|bb8/g, "bb-8")
-    .replace(/bb nine/g, "bb9")
-    .replace(/ig eleven|ig 11/g, "ig-11 marshal")
-    .replace(/dj rex|dj r three x/g, "dj-r3x")
-    .replace(/d zero|dee zero|dee oh/g, "d-0")
-    .replace(/el zero|l zero/g, "l0")
-    .replace(/ric twelve hundred/g, "ric-1200")
-    .replace(/quick bit|qik bit/g, "qik-bit")
-    .replace(/hv ee|h v double e/g, "hv-ee")
-    .replace(/opti strike/g, "opti-strk")
-    .replace(/[^a-z0-9\s]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function parseVoiceCommand(rawTranscript, forcedTraderIdx = null) {
-  const clean = normalizeSpeech(rawTranscript);
-  let traderIdx = forcedTraderIdx;
-
-  if (traderIdx === null) {
-    if (/trader\s*(1|one|won)\b/.test(clean)) traderIdx = 0;
-    else if (/trader\s*(2|two|to|too)\b/.test(clean)) traderIdx = 1;
-    else if (/trader\s*(3|three|tree)\b/.test(clean)) traderIdx = 2;
-    else if (/trader\s*(4|four|for)\b/.test(clean)) traderIdx = 3;
-  }
-
-  if (/(clear|reset|traded|done)/.test(clean) && traderIdx !== null) {
-    clearTrader(traderIdx);
-    return `Cleared Trader ${traderIdx + 1}`;
-  }
-
-  let detectedTier = "Default";
-  for (const t of TIERS) {
-    if (clean.includes(t.toLowerCase())) {
-      detectedTier = t;
-      break;
+    if (typeof BASE_DROIDS !== "undefined" && Array.isArray(BASE_DROIDS)) {
+      countEl.textContent = BASE_DROIDS.length;
+      statusEl.textContent = `Synced ${BASE_DROIDS.length} droids from droids.js`;
+    } else {
+      countEl.textContent = "0";
+      statusEl.textContent = "droids.js not detected yet";
     }
-  }
 
-  let remainder = clean
-    .replace(/trader\s*(1|one|won|2|two|to|too|3|three|tree|4|four|for)\b/g, "")
-    .replace(/\b(default|gold|diamond|rainbow|beskar|galactic|stellar|kyber|needs|want|wants)\b/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+    function toggleCantinaSection(forceOpen = null) {
+      const panel = document.getElementById("cantinaEmbedPanel");
+      const frame = document.getElementById("cantinaFrame");
+      const btn = document.getElementById("toggleTraderBtn");
 
-  const allDroids = getAllDroids().slice().sort((a, b) => b.name.length - a.name.length);
-  let matchedDroid = null;
+      const shouldOpen = forceOpen !== null ? forceOpen : !panel.classList.contains("active");
 
-  for (const d of allDroids) {
-    const normDroid = d.name.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
-    const compactDroid = normDroid.replace(/\s+/g, "");
-    const compactRem = remainder.replace(/\s+/g, "");
-
-    if (remainder === normDroid || compactRem === compactDroid || remainder.includes(normDroid) || compactRem.includes(compactDroid)) {
-      matchedDroid = d.name;
-      break;
+      if (shouldOpen) {
+        if (!frame.getAttribute("src")) {
+          frame.setAttribute("src", frame.getAttribute("data-src"));
+        }
+        panel.classList.add("active");
+        btn.textContent = "Hide Cantina Trader";
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        panel.classList.remove("active");
+        btn.textContent = "Enable Cantina Trader";
+      }
     }
-  }
-
-  if (traderIdx !== null && matchedDroid) {
-    traders[traderIdx].droid = matchedDroid;
-    traders[traderIdx].tier = detectedTier;
-    saveState();
-    renderTraders();
-    return `Set Trader ${traderIdx + 1} → ${matchedDroid} (${detectedTier})`;
-  } else if (matchedDroid && traderIdx === null) {
-    const emptyIdx = traders.findIndex(t => !t.droid);
-    const target = emptyIdx !== -1 ? emptyIdx : 0;
-    traders[target].droid = matchedDroid;
-    traders[target].tier = detectedTier;
-    saveState();
-    renderTraders();
-    return `Set Trader ${target + 1} → ${matchedDroid} (${detectedTier})`;
-  }
-
-  return `Heard "${rawTranscript}" — couldn't match a droid. Try again!`;
-}
-
-function startVoice(forcedTraderIdx = null) {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) {
-    alert("Your browser does not support Speech Recognition. Try Chrome on Android or Safari on iPad.");
-    return;
-  }
-
-  const micBtn = document.getElementById("globalMicBtn");
-  const heardSpan = document.getElementById("heardText");
-  const recognition = new SpeechRecognition();
-  recognition.lang = "en-US";
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
-
-  micBtn.classList.add("listening");
-  micBtn.textContent = "Listening...";
-  heardSpan.textContent = forcedTraderIdx !== null ? `Listening for Trader ${forcedTraderIdx + 1}...` : "Listening...";
-
-  recognition.onresult = (event) => {
-    const transcript = event.results[0][0].transcript;
-    const feedback = parseVoiceCommand(transcript, forcedTraderIdx);
-    heardSpan.innerHTML = `<strong>${feedback}</strong>`;
-  };
-
-  recognition.onerror = (event) => {
-    heardSpan.textContent = `Mic error: ${event.error}`;
-  };
-
-  recognition.onend = () => {
-    micBtn.classList.remove("listening");
-    micBtn.textContent = "🎤 Voice Command";
-  };
-
-  recognition.start();
-}
-
-function speakTraders() {
-  if (!("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  const lines = traders.map((t, i) =>
-    t.droid ? `Trader ${i + 1} needs ${t.tier} ${t.droid}.` : `Trader ${i + 1} is empty.`
-  );
-  const utter = new SpeechSynthesisUtterance(lines.join(" "));
-  utter.rate = 1.02;
-  window.speechSynthesis.speak(utter);
-}
-
-renderTraders();
-renderWatchlist();
-renderDirectory();
-</script>
+  </script>
 </body>
 </html>
