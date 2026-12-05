@@ -70,9 +70,10 @@ def parse_paths_csv(csv_path):
 
 
 def main():
+    os.makedirs("data", exist_ok=True)
     csv_path = pick_latest_paths_csv("csv-imports")
     data = parse_paths_csv(csv_path)
-    out_js = "paths_data.js"
+    out_js = os.path.join("data", "paths_data.js")
     with open(out_js, "w", encoding="utf-8") as f:
         f.write("// Auto-generated from " + csv_path + "\n")
         f.write("window.PATHS_DATA = " + json.dumps(data, indent=2) + ";\n")
