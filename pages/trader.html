@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cantina Traders</title>
+<style>
+:root{--bg:#070b14;--panel:#0f1626;--line:#1f2c47;--ink:#e8eef8;--mute:#8b9ab5;--accent:#2bb3f0;--warm:#f0a02b;--ok:#3ddc97;--bad:#ff6b6b;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Bahnschrift,"Segoe UI",Roboto,system-ui,sans-serif;line-height:1.3}
+.wrap{padding:6px}
+header{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;margin-bottom:6px}
+h1{font-size:.95rem;margin:0;white-space:nowrap}
+#status{flex:1 1 140px;min-width:0;font-size:.75rem;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#status.err{color:var(--bad)}
+.bar{display:flex;gap:4px}
+button,input,select{font:inherit;color:var(--ink)}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+.bar button{padding:2px 8px;min-height:26px;font-size:.75rem}
+.bar button.on{background:var(--accent);border-color:var(--accent);color:#04121c;font-weight:600}
+:focus-visible{outline:2px solid var(--warm);outline-offset:1px}
+.grid{display:grid;gap:6px}
+.grid.phone{grid-template-columns:repeat(2,1fr);max-width:430px}
+.grid.tablet,.grid.pc{grid-template-columns:repeat(4,1fr)}
+.slot{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:8px;padding:5px 6px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.slot.set{border-left-color:var(--ok)}
+.slot.hear{border-left-color:var(--warm)}
+.top{display:flex;align-items:center;gap:4px}
+.tn{flex:1;font-size:.75rem;font-weight:700;color:var(--accent);white-space:nowrap}
+.ic{width:34px;height:28px;min-height:28px;padding:0;font-size:15px;line-height:1}
+.mic{background:#12304a;border-color:var(--accent)}
+.mic.live{background:var(--bad);border-color:var(--bad)}
+input,select{width:100%;min-width:0;background:#0a1020;border:1px solid var(--line);border-radius:6px;padding:3px 8px;min-height:30px;font-size:.85rem}
+select:disabled{opacity:.5}
+.help{margin-top:6px;color:var(--mute);font-size:.75rem;max-width:70ch}
+.help summary{cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Cantina Traders</h1>
+  <span id="status" role="status"></span>
+  <div class="bar" role="group" aria-label="Layout">
+    <button data-mode="auto">Auto</button><button data-mode="phone">Phone</button><button data-mode="tablet">Tablet</button><button data-mode="pc">PC</button><button id="clearAll">Clear all</button>
+  </div>
+</header>
+<div id="grid" class="grid pc"></div>
+<details class="help"><summary>Voice tips</summary>
+<p>Tap a trader’s 🎤 and say the droid then the variant, like “Mouse, gold” or “R2-D2 kyber”. Just the droid picks Default. Say “clear” to empty that trader, or “trader 3 clear” from any mic. “Trader 2 mouse gold” fills a different slot.</p></details>
+</div>
+<datalist id="droidlist"></datalist>
+<script>
+["../data/droids.js","../data/paths_data.js"].forEach(function(s){ document.write('<script src="' + s + '?v=' + Math.floor(Date.now() / 60000) + '"><\/script>'); });
+</script>
+<script>
+/*PURE*/
+/* Data comes from ../data/droids.js and ../data/paths_data.js (loaded above). */
+var FALLBACK = [];
+var raw = (typeof window !== "undefined" && window.BASE_DROIDS && window.BASE_DROIDS.length) ? window.BASE_DROIDS.map(function(d){ return d["Droid Name"]; }) : FALLBACK;
+var NAMES = raw.filter(function(n, i){ return raw.indexOf(n) === i; });
+var VARIANTS = (typeof window !== "undefined" && window.PATHS_DATA && window.PATHS_DATA.variants) || ["Default","Gold","Diamond","Rainbow","Beskar","Galactic","Stellar","Kyber"];
+function norm(s){ return String(s).toLowerCase().replace(/0/g, "o").replace(/[^a-z0-9]/g, ""); }
+var NORM = {}; NAMES.forEach(function(n){ if (!NORM[norm(n)]) NORM[norm(n)] = n; });
+var ALIAS = {cyber:"kyber", kiber:"kyber", kibber:"kyber", bescar:"beskar", besker:"beskar", baskar:"beskar", bescarr:"beskar", normal:"default", base:"default", regular:"default", galactic:"galactic", stellar:"stellar", rainbows:"rainbow", diamonds:"diamond"};
+var NUM = {one:1,two:2,three:3,four:4,"1":1,"2":2,"3":3,"4":4,won:1,to:2,too:2,for:4};
+function findDroid(typed){
+  var k = norm(typed); if (!k) return null;
+  if (NORM[k]) return NORM[k];
+  var hits = NAMES.filter(function(n){ return norm(n).indexOf(k) === 0; });
+  return hits.length === 1 ? hits[0] : null;
+}
+function findVariant(rest){
+  var k = norm(rest); if (!k) return "Default";
+  k = ALIAS[k] || k;
+  var i, v;
+  for (i = 0; i < VARIANTS.length; i++) if (norm(VARIANTS[i]) === k) return VARIANTS[i];
+  for (i = 0; i < VARIANTS.length; i++) { v = norm(VARIANTS[i]); if (k.indexOf(v) > -1 || v.indexOf(k) === 0) return VARIANTS[i]; }
+  return "";
+}
+function parse(raw, i){
+  var t = raw.toLowerCase().replace(/[.,!?]/g, " ").replace(/\s+/g, " ").trim(), m, n;
+  if ((m = t.match(/^(?:clear|reset)(?: trader (\w+))?$/)) || (m = t.match(/^trader (\w+) (?:clear|reset)$/))) {
+    n = m[1] ? NUM[m[1]] : i + 1;
+    return n ? {clear:n} : {err:"Which trader?"};
+  }
+  if ((m = t.match(/^trader (\w+) (.+)$/)) && NUM[m[1]]) { i = NUM[m[1]] - 1; t = m[2]; }
+  var words = t.split(" "), k, d = null, rest = "";
+  for (k = Math.min(words.length, 5); k >= 1; k--) {
+    var hit = NORM[norm(words.slice(0, k).join(""))];
+    if (hit) { d = hit; rest = words.slice(k).join(" "); break; }
+  }
+  if (!d) return {err:"No matching droid."};
+  return {i:i, d:d, v:findVariant(rest)};
+}
+/*ENDPURE*/
+
+var KEY = "cantinaTraders.v1";
+var state = {mode:"auto", slots:[{},{},{},{}]};
+try { var saved = JSON.parse(localStorage.getItem(KEY)); if (saved && saved.slots && saved.slots.length === 4) state = saved; } catch (e) {}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+var st = document.getElementById("status");
+function status(msg, err){ st.textContent = msg; st.className = err ? "err" : ""; }
+
+var grid = document.getElementById("grid");
+var dl = document.getElementById("droidlist");
+NAMES.forEach(function(n){ var o = document.createElement("option"); o.value = n; dl.appendChild(o); });
+
+var els = [];
+for (var i = 0; i < 4; i++) { (function(i){
+  var s = document.createElement("section"); s.className = "slot";
+  s.innerHTML =
+    '<div class="top"><span class="tn">Trader ' + (i+1) + '</span>' +
+    '<button class="ic mic" aria-label="Voice entry for trader ' + (i+1) + '">🎤</button>' +
+    '<button class="ic clr" aria-label="Clear trader ' + (i+1) + '">🗑️</button></div>' +
+    '<input list="droidlist" placeholder="Droid name" aria-label="Trader ' + (i+1) + ' droid" autocomplete="off">' +
+    '<select aria-label="Trader ' + (i+1) + ' variant"></select>';
+  grid.appendChild(s);
+  var e = {box:s, inp:s.querySelector("input"), sel:s.querySelector("select"), mic:s.querySelector(".mic"), clr:s.querySelector(".clr")};
+  els.push(e);
+  e.inp.addEventListener("change", function(){
+    var m = findDroid(e.inp.value);
+    state.slots[i] = m ? {d:m, v:"Default"} : {};
+    if (!m && e.inp.value) status("Trader " + (i+1) + ": no droid named “" + e.inp.value + "”.", true); else status("");
+    render(); save();
+  });
+  e.sel.addEventListener("change", function(){ state.slots[i].v = e.sel.value; render(); save(); });
+  e.clr.addEventListener("click", function(){ state.slots[i] = {}; status(""); render(); save(); });
+  e.mic.addEventListener("click", function(){ listen(i); });
+})(i); }
+
+function render(){
+  for (var i = 0; i < 4; i++) {
+    var s = state.slots[i] || {}, e = els[i];
+    e.inp.value = s.d || "";
+    e.sel.innerHTML = "";
+    var ph = document.createElement("option"); ph.value = ""; ph.textContent = "Variant"; e.sel.appendChild(ph);
+    VARIANTS.forEach(function(v){ var o = document.createElement("option"); o.value = v; o.textContent = v; e.sel.appendChild(o); });
+    e.sel.value = s.v || ""; e.sel.disabled = !s.d;
+    e.box.classList.toggle("set", !!(s.d && s.v));
+  }
+}
+
+/* ---- voice ---- */
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var rec = null;
+function listen(i){
+  if (!SR) { status("Voice isn’t supported in this browser. Try Chrome.", true); return; }
+  if (rec) { try { rec.stop(); } catch (e) {} return; }
+  rec = new SR(); rec.lang = "en-US"; rec.interimResults = false; rec.maxAlternatives = 4;
+  els[i].mic.classList.add("live"); els[i].box.classList.add("hear"); status("Trader " + (i+1) + ": listening…");
+  rec.onresult = function(ev){
+    var alts = []; for (var a = 0; a < ev.results[0].length; a++) alts.push(ev.results[0][a].transcript);
+    handle(i, alts);
+  };
+  rec.onerror = function(ev){ status(ev.error === "not-allowed" ? "Mic blocked. Allow microphone for this site." : "Didn’t catch that. Try again.", true); };
+  rec.onend = function(){ rec = null; els[i].mic.classList.remove("live"); els[i].box.classList.remove("hear"); };
+  try { rec.start(); } catch (e) { rec = null; }
+}
+function handle(i, alts){
+  var best = null, r, a;
+  for (a = 0; a < alts.length; a++) {
+    r = parse(alts[a], i);
+    if (r.clear || (r.d && r.v)) { best = r; break; }
+    if (!best || (!best.d && r.d)) best = r;
+  }
+  if (best.clear) { state.slots[best.clear - 1] = {}; status("Cleared trader " + best.clear + "."); render(); save(); return; }
+  if (best.err) { status("Heard “" + alts[0] + "”. " + best.err, true); return; }
+  state.slots[best.i] = {d:best.d, v:best.v};
+  status(best.v ? "Trader " + (best.i+1) + ": " + best.d + ", " + best.v + "." : "Trader " + (best.i+1) + ": " + best.d + ". Pick the variant.", !best.v);
+  render(); save();
+}
+
+/* ---- layout ---- */
+function applyMode(){
+  var w = window.innerWidth, m = state.mode === "auto" ? (w < 560 ? "phone" : w < 1000 ? "tablet" : "pc") : state.mode;
+  grid.className = "grid " + m;
+  document.querySelectorAll("[data-mode]").forEach(function(b){ b.classList.toggle("on", b.dataset.mode === state.mode); });
+}
+document.querySelectorAll("[data-mode]").forEach(function(b){ b.addEventListener("click", function(){ state.mode = b.dataset.mode; applyMode(); save(); }); });
+document.getElementById("clearAll").addEventListener("click", function(){ state.slots = [{},{},{},{}]; status(""); render(); save(); });
+window.addEventListener("resize", applyMode);
+if (!NAMES.length) status("Couldn’t load ../data/droids.js.", true);
+render(); applyMode();
+</script>
+</body>
+</html>

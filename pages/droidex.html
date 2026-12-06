@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Droidex</title>
+<style>
+:root{--bg:#070b14;--panel:#0f1626;--line:#1f2c47;--ink:#e8eef8;--mute:#8b9ab5;--accent:#2bb3f0;--warm:#f0a02b;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Bahnschrift,"Segoe UI",Roboto,system-ui,sans-serif;line-height:1.25}
+.wrap{padding:6px}
+header{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-bottom:6px}
+h1{font-size:.95rem;margin:0;white-space:nowrap}
+#count{font-size:.75rem;color:var(--mute);flex:1 1 60px}
+button,input{font:inherit;color:var(--ink)}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;cursor:pointer;padding:2px 8px;min-height:26px;font-size:.75rem}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);border-color:var(--accent);color:#04121c;font-weight:600}
+input{background:#0a1020;border:1px solid var(--line);border-radius:6px;padding:2px 8px;min-height:26px;font-size:.8rem;width:140px}
+:focus-visible{outline:2px solid var(--warm);outline-offset:1px}
+.bar{display:flex;gap:4px}
+.grid{display:grid;gap:5px}
+.grid.phone{grid-template-columns:repeat(2,1fr);max-width:430px}
+.grid.tablet,.grid.pc{grid-template-columns:repeat(5,1fr)}
+.d{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--rc,var(--line));border-radius:6px;padding:3px 6px;min-width:0}
+.n{font-size:.8rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:.68rem;color:var(--mute);white-space:nowrap}
+.r{color:var(--rc);font-weight:600}
+.c{padding:0 7px;border-radius:8px;background:var(--cc);color:#071018;font-weight:700}
+.Worker{--cc:#4cd07d}.Battle{--cc:#ff5a5a}.Astromech{--cc:#a46bff}.Protocol{--cc:#c9a227}
+.Common{--rc:#8b9ab5}.Rare{--rc:#2bb3f0}.Epic{--rc:#b88cff}.Legendary{--rc:#f0a02b}.Mythic{--rc:#ff6b8a}.Iconic{--rc:#ffd84a}
+.none{color:var(--mute);font-size:.85rem;padding:8px 2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Droidex</h1>
+  <span id="count"></span>
+  <input id="q" type="search" placeholder="Search" aria-label="Search droids" autocomplete="off">
+  <div class="bar" role="group" aria-label="Layout">
+    <button data-mode="auto">Auto</button><button data-mode="phone">Phone</button><button data-mode="tablet">Tablet</button><button data-mode="pc">PC</button>
+  </div>
+</header>
+<div id="grid" class="grid pc"></div>
+</div>
+<script>
+["../data/droids.js"].forEach(function(s){ document.write('<script src="' + s + '?v=' + Math.floor(Date.now() / 60000) + '"><\/script>'); });
+</script>
+<script>
+/* Data comes from ../data/droids.js (loaded above), in CSV order. */
+var FALLBACK = [];
+var rows = (window.BASE_DROIDS && window.BASE_DROIDS.length) ? window.BASE_DROIDS.map(function(d){ return [d["Droid Name"], d["Class"], d["Rarity"]]; }) : FALLBACK;
+var seen = {}; rows = rows.filter(function(r){ if (seen[r[0]]) return false; seen[r[0]] = 1; return true; });
+
+var KEY = "droidex.v1", mode = "auto";
+try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.mode) mode = s.mode; } catch (e) {}
+var grid = document.getElementById("grid"), count = document.getElementById("count"), q = document.getElementById("q");
+
+function norm(x){ return String(x).toLowerCase().replace(/0/g, "o").replace(/[^a-z0-9]/g, ""); }
+function draw(){
+  var k = norm(q.value), list = rows.filter(function(r){ return !k || norm(r[0]).indexOf(k) > -1 || norm(r[1]).indexOf(k) > -1 || norm(r[2]).indexOf(k) > -1; });
+  var f = document.createDocumentFragment();
+  list.forEach(function(r){
+    var c = document.createElement("div"); c.className = "d " + r[2]; c.title = r[0];
+    var n = document.createElement("div"); n.className = "n"; n.textContent = r[0];
+    var m = document.createElement("div"); m.className = "m";
+    var a = document.createElement("span"); a.className = "c " + r[1]; a.textContent = r[1];
+    var b = document.createElement("span"); b.className = "r"; b.textContent = r[2];
+    m.appendChild(a); m.appendChild(b); c.appendChild(n); c.appendChild(m); f.appendChild(c);
+  });
+  grid.innerHTML = ""; grid.appendChild(f);
+  if (!list.length) { var p = document.createElement("div"); p.className = "none"; p.textContent = rows.length ? "No droids match." : "Couldn’t load ../data/droids.js."; grid.appendChild(p); }
+  count.textContent = list.length === rows.length ? rows.length + " droids" : list.length + " of " + rows.length;
+}
+function applyMode(){
+  var w = window.innerWidth, m = mode === "auto" ? (w < 560 ? "phone" : w < 1000 ? "tablet" : "pc") : mode;
+  grid.className = "grid " + m;
+  document.querySelectorAll("[data-mode]").forEach(function(b){ b.classList.toggle("on", b.dataset.mode === mode); });
+}
+document.querySelectorAll("[data-mode]").forEach(function(b){ b.addEventListener("click", function(){ mode = b.dataset.mode; applyMode(); try { localStorage.setItem(KEY, JSON.stringify({mode:mode})); } catch (e) {} }); });
+q.addEventListener("input", draw);
+window.addEventListener("resize", applyMode);
+draw(); applyMode();
+</script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Path Guide</title>
+<style>
+:root{--bg:#070b14;--panel:#0f1626;--line:#1f2c47;--ink:#e8eef8;--mute:#8b9ab5;--accent:#2bb3f0;--warm:#f0a02b;--ok:#3ddc97;--bad:#ff6b6b;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Bahnschrift,"Segoe UI",Roboto,system-ui,sans-serif;line-height:1.25}
+.wrap{padding:6px}
+header{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-bottom:6px}
+h1{font-size:.95rem;margin:0;white-space:nowrap}
+label,.lbl{font-size:.75rem;color:var(--mute)}
+button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+select{padding:2px 6px;min-height:28px;font-size:.82rem}
+.st{display:flex;align-items:center;gap:4px}
+.st button{width:30px;height:28px;padding:0;font-size:1rem}
+.st b{min-width:2ch;text-align:center;font-size:.95rem}
+#msg{flex:1 1 120px;min-width:0;font-size:.75rem;color:var(--mute)}
+#msg button{font-size:.75rem;padding:0 8px;min-height:22px;margin-left:6px}
+:focus-visible{outline:2px solid var(--warm);outline-offset:1px}
+.sellbar{background:#2a1f08;border:1px solid #5a4318;border-radius:8px;padding:4px 6px;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:.78rem}
+.sellbar button{padding:1px 8px;min-height:26px;font-size:.78rem;background:#3a2c0e;border-color:#7a5c1c}
+.next{background:#0b1a24;border:1px solid #1d4a63;border-radius:8px;padding:6px;margin-bottom:6px}
+.nh{display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:.85rem;font-weight:700}
+.cr{font-size:.72rem;font-weight:700;color:var(--warm);border:1px solid #5a4318;border-radius:10px;padding:0 8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px}
+.card{display:block;text-align:left;padding:5px 7px;border-left:3px solid var(--rc,var(--line));min-width:0}
+.card.ok,.chip.ok{background:#10291f}
+.card span{display:block}
+.cn{font-size:.85rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm{display:flex!important;gap:6px;align-items:center;font-size:.68rem;margin:2px 0}
+.cl{display:flex!important;gap:6px;align-items:center;font-size:.72rem}
+.yes{color:var(--ok)}.no{color:var(--mute)}
+.lt{font-size:.68rem;color:var(--mute);margin-top:2px}
+.go{width:100%;margin-top:6px;min-height:34px;font-weight:700;background:var(--accent);border-color:var(--accent);color:#04121c}
+.go:disabled{background:var(--panel);border-color:var(--line);color:var(--mute);cursor:default}
+.row{display:grid;grid-template-columns:56px repeat(3,minmax(0,1fr));gap:5px;align-items:start;padding:4px 0;border-top:1px solid var(--line)}
+.rn{font-size:.9rem;font-weight:700}
+.rn small{display:block;font-size:.66rem;color:var(--warm)}
+.row .pk{grid-column:1/-1}
+.chip{display:block;width:100%;text-align:left;padding:2px 6px;border-left:3px solid var(--rc,var(--line));min-width:0}
+.chip .cn{font-size:.76rem}
+.chip .cb{display:flex;gap:4px;align-items:center;font-size:.66rem;color:var(--ok)}
+.pk{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:6px;padding:5px;background:#0a1020;border:1px solid var(--line);border-radius:8px}
+.pl{font-size:.75rem;color:var(--mute);flex:1 1 100%}
+.pb{min-height:30px;padding:0 10px;font-size:.75rem}
+.pb.cur{outline:2px solid var(--warm)}
+.vb{display:inline-block;padding:0 6px;border-radius:5px;font-size:.66rem;font-weight:700;line-height:1.5;background:var(--vb);color:var(--vt)}
+.v0{--vb:#2a3550;--vt:#e8eef8}.v1{--vb:#f0b429;--vt:#201400}.v2{--vb:#4dd8f0;--vt:#032028}
+.v3{--vb:linear-gradient(90deg,#ff7b7b,#ffd84a,#5be39a,#5bc8ff,#c58cff);--vt:#10131c}
+.v4{--vb:#aab4c0;--vt:#10161e}.v5{--vb:#6d7cff;--vt:#fff}.v6{--vb:#c77dff;--vt:#1a0630}.v7{--vb:#e8f4ff;--vt:#0a2030}
+.c{padding:0 7px;border-radius:8px;background:var(--cc);color:#071018;font-weight:700}
+.Worker{--cc:#4cd07d}.Battle{--cc:#ff5a5a}.Astromech{--cc:#a46bff}.Protocol{--cc:#c9a227}
+.r{color:var(--rc);font-weight:600}
+.Common{--rc:#8b9ab5}.Rare{--rc:#2bb3f0}.Epic{--rc:#b88cff}.Legendary{--rc:#f0a02b}.Mythic{--rc:#ff6b8a}.Iconic{--rc:#ffd84a}
+details{margin-bottom:6px;font-size:.78rem}
+summary{cursor:pointer;color:var(--mute);padding:2px 0}
+.olist{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px;margin-top:4px}
+.or{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px 6px;min-width:0}
+.or .cn{flex:1}
+.or button{width:24px;height:22px;padding:0;font-size:.7rem}
+.os{font-size:.68rem;color:var(--mute);white-space:nowrap}
+.none{color:var(--mute);font-size:.85rem;padding:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Path Guide</h1>
+  <label>Path <select id="path" aria-label="Path"></select></label>
+  <div class="st"><span class="lbl">Rebirths done</span><button id="dn" aria-label="One fewer rebirth">−</button><b id="rb">0</b><button id="up" aria-label="One more rebirth">+</button></div>
+  <span id="msg" role="status"></span>
+</header>
+<div class="sellbar" id="sell" hidden></div>
+<details id="own"><summary id="osum"></summary><div class="olist" id="olist"></div></details>
+<section class="next" id="next"></section>
+<div id="later"></div>
+</div>
+<script>
+["../data/paths_data.js","../data/credits_data.js"].forEach(function(s){ document.write('<script src="' + s + '?v=' + Math.floor(Date.now() / 60000) + '"><\/script>'); });
+</script>
+<script>
+/* Data comes from ../data/paths_data.js and ../data/credits_data.js (loaded above). */
+var VARIANTS = ["Default","Gold","Diamond","Rainbow","Beskar","Galactic","Stellar","Kyber"];
+var FB = {paths:{},info:{},credits:{}};
+var D = {reqs:FB.paths, info:FB.info, credits:FB.credits};
+(function(){
+  var P = window.PATHS_DATA;
+  if (P && P.paths) {
+    VARIANTS = P.variants || VARIANTS; D.reqs = {}; D.info = {};
+    Object.keys(P.paths).forEach(function(p){ D.reqs[p] = {};
+      Object.keys(P.paths[p]).forEach(function(r){
+        D.reqs[p][r] = P.paths[p][r].map(function(e){ D.info[e.droid] = [e["class"], e.rarity]; return [e.droid, VARIANTS.indexOf(e.variant)]; });
+      });
+    });
+  }
+  if (window.CREDITS_DATA && window.CREDITS_DATA.credits) D.credits = window.CREDITS_DATA.credits;
+})();
+
+var KEY = "pathGuide.v1", st = {path:"1", rb:0, owned:{}};
+try { var sv = JSON.parse(localStorage.getItem(KEY)); if (sv && sv.owned) st = sv; } catch (e) {}
+var pick = null;
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+function $(id){ return document.getElementById(id); }
+function el(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
+function badge(vi){ return el("span", "vb v" + vi, VARIANTS[vi]); }
+function reqs(r){ return (D.reqs[st.path] && D.reqs[st.path][r]) || []; }
+function covered(d, vi){ return st.owned[d] !== undefined && st.owned[d] >= vi; }
+function fut(){ var F = {}; for (var r = st.rb + 1; r <= 50; r++) reqs(r).forEach(function(q){ (F[q[0]] = F[q[0]] || []).push({r:r, v:q[1]}); }); return F; }
+function note(txt, undo){
+  var m = $("msg"); m.textContent = txt || "";
+  if (undo) { var b = el("button", "", "Undo"); b.onclick = function(){ undo(); save(); render(); }; m.appendChild(b); }
+}
+function setOwn(d, i){ if (i === null) delete st.owned[d]; else st.owned[d] = i; pick = null; save(); render(); }
+function picker(d){
+  var w = el("div", "pk"); w.appendChild(el("span", "pl", "Which " + d + " do you have?"));
+  var n = el("button", "pb", "None"); n.onclick = function(){ setOwn(d, null); }; w.appendChild(n);
+  VARIANTS.forEach(function(v, i){ var b = el("button", "pb vb v" + i, v); if (st.owned[d] === i) b.classList.add("cur"); b.onclick = function(){ setOwn(d, i); }; w.appendChild(b); });
+  return w;
+}
+function toggle(d, key){ pick = (pick && pick.d === d && pick.key === key) ? null : {d:d, key:key}; render(); }
+function info(d){ return D.info[d] || ["", ""]; }
+
+function card(d, vi, r, F){
+  var inf = info(d), ok = covered(d, vi), h = st.owned[d];
+  var b = el("button", "card " + inf[1] + (ok ? " ok" : "")); b.title = d;
+  b.appendChild(el("span", "cn", d));
+  var m = el("span", "cm"); m.appendChild(el("span", "c " + inf[0], inf[0])); m.appendChild(el("span", "r", inf[1])); b.appendChild(m);
+  var l = el("span", "cl"); l.appendChild(el("span", "lbl", "Needs")); l.appendChild(badge(vi));
+  l.appendChild(el("span", ok ? "yes" : "no", ok ? "✓ have " + VARIANTS[h] : (h !== undefined ? "have " + VARIANTS[h] : "not owned"))); b.appendChild(l);
+  var later = (F[d] || []).filter(function(x){ return x.r > r; });
+  if (later.length) {
+    var mx = Math.max.apply(null, later.map(function(x){ return x.v; }));
+    b.appendChild(el("span", "lt", "Later: " + later.slice(0, 3).map(function(x){ return VARIANTS[x.v] + " @RB" + x.r; }).join(", ") + (later.length > 3 ? "…" : "") + (mx > vi ? " → aim " + VARIANTS[mx] : "")));
+  }
+  b.onclick = function(){ toggle(d, "next"); };
+  return b;
+}
+function chip(d, vi, key){
+  var inf = info(d), ok = covered(d, vi), b = el("button", "chip " + inf[1] + (ok ? " ok" : "")); b.title = d + " (" + inf[0] + ", " + inf[1] + ")";
+  b.appendChild(el("span", "cn", d));
+  var m = el("span", "cb"); m.appendChild(badge(vi)); if (ok) m.appendChild(el("span", "", "✓")); b.appendChild(m);
+  b.onclick = function(){ toggle(d, key); };
+  return b;
+}
+
+function render(){
+  if (!Object.keys(D.reqs).length) { $("next").textContent = "Couldn’t load ../data/paths_data.js."; return; }
+  var F = fut(), rows = [], sell = [];
+  $("path").value = st.path; $("rb").textContent = st.rb;
+  Object.keys(st.owned).forEach(function(d){
+    var vo = st.owned[d], f = F[d] || [], s;
+    if (!f.length) s = {k:0};
+    else { var c = f.filter(function(x){ return x.v <= vo; }); s = c.length ? {k:2, r:c[0].r} : {k:1, r:f[0].r, v:f[0].v}; }
+    rows.push({d:d, vo:vo, s:s}); if (s.k === 0) sell.push({d:d, vo:vo});
+  });
+  rows.sort(function(a, b){ return a.s.k - b.s.k; });
+
+  var sb = $("sell"); sb.innerHTML = ""; sb.hidden = !sell.length;
+  if (sell.length) {
+    sb.appendChild(el("b", "", "💰 Safe to sell"));
+    sell.forEach(function(x){
+      var b = el("button", "", x.d + " · " + VARIANTS[x.vo]); b.title = "Tap after you sell it";
+      b.onclick = function(){ var d = x.d, v = x.vo; delete st.owned[d]; save(); render(); note("Removed " + d + " from your droids.", function(){ st.owned[d] = v; }); };
+      sb.appendChild(b);
+    });
+  }
+  $("osum").textContent = "My droids (" + rows.length + ")";
+  var ol = $("olist"); ol.innerHTML = "";
+  rows.forEach(function(x){
+    var r = el("div", "or"); r.appendChild(el("span", "cn", x.d)); r.appendChild(badge(x.vo));
+    r.appendChild(el("span", "os", x.s.k === 0 ? "💰 sell" : x.s.k === 2 ? "🔒 keep · RB" + x.s.r : "⬆ " + VARIANTS[x.s.v] + " @RB" + x.s.r));
+    var rm = el("button", "", "✕"); rm.title = "Remove"; rm.setAttribute("aria-label", "Remove " + x.d);
+    rm.onclick = function(){ setOwn(x.d, null); }; r.appendChild(rm); ol.appendChild(r);
+  });
+
+  var nx = $("next"); nx.innerHTML = "";
+  if (st.rb >= 50) {
+    nx.appendChild(el("div", "nh", "Path " + st.path + " complete"));
+    var nextPath = String(parseInt(st.path, 10) % 6 + 1);
+    var sr = el("button", "go", "Super Rebirth → Path " + nextPath);
+    sr.onclick = function(){ st.path = nextPath; st.rb = 0; pick = null; save(); render(); }; nx.appendChild(sr);
+  } else {
+    var r = st.rb + 1, list = reqs(r), h = el("div", "nh"); h.appendChild(el("span", "", "Next: Rebirth " + r));
+    if (D.credits[r]) h.appendChild(el("span", "cr", D.credits[r] + " credits")); nx.appendChild(h);
+    var g = el("div", "cards"); list.forEach(function(q){ g.appendChild(card(q[0], q[1], r, F)); }); nx.appendChild(g);
+    if (!list.length) nx.appendChild(el("div", "none", "No requirements listed for this rebirth."));
+    if (pick && pick.key === "next") nx.appendChild(picker(pick.d));
+    var ready = list.every(function(q){ return covered(q[0], q[1]); });
+    var go = el("button", "go", ready ? "Rebirth" : "Cannot rebirth"); go.disabled = !ready;
+    go.onclick = function(){ st.rb = r; pick = null; save(); render(); }; nx.appendChild(go);
+  }
+
+  var lt = $("later"); lt.innerHTML = "";
+  for (var k = st.rb + 2; k <= 50; k++) (function(k){
+    var row = el("div", "row"), key = "r" + k, rn = el("div", "rn", String(k));
+    if (D.credits[k]) rn.appendChild(el("small", "", D.credits[k]));
+    row.appendChild(rn);
+    reqs(k).forEach(function(q){ row.appendChild(chip(q[0], q[1], key)); });
+    if (pick && pick.key === key) row.appendChild(picker(pick.d));
+    lt.appendChild(row);
+  })(k);
+}
+
+for (var p = 1; p <= 6; p++) { var o = el("option", "", "Path " + p); o.value = String(p); $("path").appendChild(o); }
+$("path").addEventListener("change", function(){ st.path = this.value; pick = null; save(); render(); });
+$("dn").addEventListener("click", function(){ st.rb = Math.max(0, st.rb - 1); pick = null; save(); render(); });
+$("up").addEventListener("click", function(){ st.rb = Math.min(50, st.rb + 1); pick = null; save(); render(); });
+render();
+</script>
+</body>
+</html>
