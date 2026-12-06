@@ -24,6 +24,10 @@ button:hover,.sb:hover{border-color:var(--accent)}
 :focus-visible{outline:2px solid var(--warm);outline-offset:1px}
 .sec{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;overflow:hidden}
 .sec[hidden]{display:none}
+.sec.alarm{border-color:#ff6b6b;box-shadow:0 0 0 2px #ff6b6b}
+#secs{display:flex;flex-direction:column}
+.tools button{touch-action:none;user-select:none;-webkit-user-select:none}
+.tools button.drag{opacity:.8;box-shadow:0 0 0 2px var(--warm);cursor:grabbing}
 .sh{display:flex;align-items:center;gap:6px;padding:3px 6px;border-bottom:1px solid var(--line)}
 .nm{font-size:.8rem;font-weight:700}
 .sp{flex:1}
@@ -54,12 +58,53 @@ var HUB_VER = "1.001";
 var TOOLS = [
   {id:"trader", name:"Cantina Trader", ver:"1.000", file:"pages/trader.html", link:""},
   {id:"droidex", name:"Droidex", ver:"1.000", file:"pages/droidex.html", link:"", h:320},
-  {id:"alerts", name:"Mission Alert", soon:true},
+  {id:"alerts", name:"Mission Alert", ver:"1.000", file:"pages/mission_alert.html", link:"", h:460},
   {id:"paths", name:"Path Guide", ver:"1.000", file:"pages/path.html", link:"", h:380}
 ];
 var KEY = "droidHub.v1", st = {open:{trader:true}, big:{}};
 try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.open) st = s; } catch (e) {}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+
+/* ---- tab order: each person's browser remembers its own ---- */
+(function(){
+  var ids = TOOLS.map(function(t){ return t.id; }), o = (st.order || []).filter(function(id){ return ids.indexOf(id) > -1 && (st.order.indexOf(id) === st.order.lastIndexOf(id)); });
+  ids.forEach(function(id){ if (o.indexOf(id) < 0) o.push(id); }); st.order = o;
+})();
+function byId(id){ return TOOLS.filter(function(t){ return t.id === id; })[0]; }
+function applyOrder(){ st.order.forEach(function(id, i){ var t = byId(id); t.btn.style.order = i; if (t.sec) t.sec.style.order = i; }); }
+function moveTool(t, to){
+  var from = st.order.indexOf(t.id); if (from === to || to < 0 || to >= st.order.length) return;
+  st.order.splice(from, 1); st.order.splice(to, 0, t.id); applyOrder();
+}
+function enableDrag(t){
+  var b = t.btn, sx = 0, sy = 0, down = false, moved = false;
+  b.addEventListener("pointerdown", function(e){ if (e.button) return; down = true; moved = false; sx = e.clientX; sy = e.clientY; });
+  b.addEventListener("pointermove", function(e){
+    if (!down) return;
+    if (!moved) {
+      if (Math.hypot(e.clientX - sx, e.clientY - sy) < 8) return;
+      moved = true; b.classList.add("drag"); try { b.setPointerCapture(e.pointerId); } catch (x) {}
+    }
+    TOOLS.forEach(function(o){
+      if (o === t) return;
+      var r = o.btn.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+      var from = st.order.indexOf(t.id), to = st.order.indexOf(o.id), mid = r.left + r.width / 2;
+      if (from < to ? e.clientX < mid : e.clientX > mid) return;
+      moveTool(t, to);
+    });
+  });
+  function end(){
+    if (!down) return; down = false; b.classList.remove("drag");
+    if (moved) { t.dragged = true; save(); setTimeout(function(){ t.dragged = false; }, 150); }
+  }
+  b.addEventListener("pointerup", end); b.addEventListener("pointercancel", end);
+  b.addEventListener("keydown", function(e){
+    if (!e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    e.preventDefault(); moveTool(t, st.order.indexOf(t.id) + (e.key === "ArrowRight" ? 1 : -1)); save(); b.focus();
+  });
+}
+
 
 function stamp(s){ var d = new Date(s); return isNaN(d) ? "" : "Updated " + d.toLocaleString(undefined, {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}); }
 document.getElementById("hv").textContent = stamp(document.lastModified);
@@ -94,7 +139,7 @@ function show(t){
 TOOLS.forEach(function(t){
   var b = document.createElement("button"); b.textContent = t.name; t.btn = b; toolsEl.appendChild(b);
   if (t.soon) { b.disabled = true; b.title = "Coming soon"; return; }
-  b.addEventListener("click", function(){ st.open[t.id] = !st.open[t.id]; save(); show(t); });
+  b.title = "Tap to open or hide. Drag to reorder."; b.addEventListener("click", function(){ if (t.dragged) { t.dragged = false; return; } st.open[t.id] = !st.open[t.id]; save(); show(t); }); enableDrag(t);
 
   var sec = document.createElement("section"); sec.className = "sec"; sec.hidden = true; t.sec = sec;
   var head = document.createElement("div"); head.className = "sh";
@@ -106,13 +151,27 @@ TOOLS.forEach(function(t){
     head.appendChild(ex);
   }
   var a = document.createElement("a"); a.className = "sb"; a.textContent = "↗"; a.title = "Open standalone"; a.setAttribute("aria-label", "Open " + t.name + " standalone");
-  a.href = EMBED ? t.link : t.file; a.target = "_blank"; a.rel = "noopener"; head.appendChild(a);
+  a.href = EMBED ? t.link : t.file; if (EMBED && !t.link) a.hidden = true; a.target = "_blank"; a.rel = "noopener"; head.appendChild(a);
   var x = document.createElement("button"); x.className = "sb"; x.textContent = "✕"; x.title = "Hide"; x.setAttribute("aria-label", "Hide " + t.name);
   x.addEventListener("click", function(){ st.open[t.id] = false; save(); show(t); });
   head.appendChild(x);
-  var f = document.createElement("iframe"); f.title = t.name; f.setAttribute("allow", "microphone"); f.style.height = (t.h || 120) + "px"; t.frame = f;
+  var f = document.createElement("iframe"); f.title = t.name; f.setAttribute("allow", "microphone; screen-wake-lock; autoplay"); f.style.height = (t.h || 120) + "px"; t.frame = f;
   sec.appendChild(head); sec.appendChild(f); secsEl.appendChild(sec);
   show(t);
+});
+applyOrder();
+var baseTitle = document.title;
+window.addEventListener("message", function(ev){
+  var m = ev.data; if (!m || m.type !== "mission-alarm") return;
+  var t = TOOLS.filter(function(x){ return x.id === "alerts"; })[0];
+  if (!t || !t.sec || ev.source !== t.frame.contentWindow) return;
+  t.sec.classList.toggle("alarm", !!m.on);
+  if (m.on) {
+    st.open.alerts = true; save(); show(t);
+    t.frame.style.height = Math.max(580, parseInt(t.frame.style.height, 10) || 0) + "px";
+    t.sec.scrollIntoView({block:"start", behavior:"smooth"});
+    document.title = "🚨 Mission Alert";
+  } else { document.title = baseTitle; fit(t); }
 });
 </script>
 </body>
