@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>DroidTycoon — World Mission Alert (v1.000)</title>
+  <title>Droid Tycoon — World Mission Alert</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
 
@@ -86,6 +86,7 @@
       display: none !important;
     }
 
+    /* Core Layout & Component Styles (works even if Tailwind CDN is slow or blocked) */
     #mainContainer {
       width: 100%;
       max-width: 32rem;
@@ -115,8 +116,7 @@
 
     #countdownCard,
     #paramsCard,
-    #scheduleCard,
-    #guideCard {
+    #scheduleCard {
       background: rgba(11, 16, 29, 0.92);
       border: 1px solid rgba(30, 41, 59, 0.95);
       border-radius: 1rem;
@@ -416,6 +416,7 @@
       cursor: pointer;
     }
 
+    /* Pulsing alert animation */
     @keyframes alertPulse {
       0%, 100% {
         box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.55);
@@ -446,7 +447,7 @@
       -moz-appearance: textfield;
     }
 
-    /* Tablet & Desktop Layout Rules (applies in Tablet Mode or Auto on >=768px unless Phone is forced) */
+    /* Tablet Layout Rules (applies in Tablet Mode or Auto on >=768px unless Phone is forced) */
     @media (min-width: 768px) {
       body:not(.force-phone) #mainContainer {
         max-width: 72rem;
@@ -468,9 +469,6 @@
         grid-column: span 7 / span 7;
       }
       body:not(.force-phone) #scheduleCard {
-        grid-column: span 12 / span 12;
-      }
-      body:not(.force-phone) #guideCard {
         grid-column: span 12 / span 12;
       }
       body:not(.force-phone) #scheduleList {
@@ -512,8 +510,7 @@
     }
     body.force-phone #countdownCard,
     body.force-phone #paramsCard,
-    body.force-phone #scheduleCard,
-    body.force-phone #guideCard {
+    body.force-phone #scheduleCard {
       grid-column: auto !important;
     }
     body.force-phone #scheduleList {
@@ -543,9 +540,6 @@
       grid-column: span 7 / span 7 !important;
     }
     body.force-tablet #scheduleCard {
-      grid-column: span 12 / span 12 !important;
-    }
-    body.force-tablet #guideCard {
       grid-column: span 12 / span 12 !important;
     }
     body.force-tablet #scheduleList {
@@ -588,11 +582,8 @@
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="font-display text-base sm:text-lg font-bold tracking-wider text-white uppercase m-0">
-              DroidTycoon
+              Droid Tycoon
             </h1>
-            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/35">
-              v1.000
-            </span>
             <span id="audioStatusBadge" class="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
               Audio Locked
             </span>
@@ -638,7 +629,7 @@
             Mission #1 Starting!
           </h2>
           <p id="overlaySub" class="text-sm text-slate-300 m-0">
-            Equip DJ-R3X / Chopper / BB-8 & move to the zone!
+            Equip DJ-R3X / Chopper / BB-8 &amp; move to the zone!
           </p>
         </div>
 
@@ -650,7 +641,7 @@
             01:30
           </div>
           <div id="overlayAlarmModeInfo" class="text-[11px] text-slate-400 mt-1.5">
-            Repeating alarm & vibration until stopped
+            Repeating alarm &amp; vibration until stopped
           </div>
         </div>
 
@@ -659,7 +650,7 @@
             STOP ALARM
           </button>
           <button id="skipAndSilenceModalBtn" type="button" class="hidden w-full py-3 px-4 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-display font-bold text-xs uppercase tracking-wider cursor-pointer">
-            Skip This Mission & Advance Queue
+            Skip This Mission &amp; Advance Queue
           </button>
         </div>
       </div>
@@ -668,7 +659,7 @@
     <!-- Main Dashboard Grid -->
     <div id="dashboardGrid">
 
-      <!-- 1. Countdown / Standby Card -->
+      <!-- 1. Top-Left on Tablet: Countdown / Standby Card -->
       <section id="countdownCard">
         <div class="flex items-center justify-between gap-2">
           <span id="countdownStatusLabel" class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-400">
@@ -712,7 +703,7 @@
         </div>
       </section>
 
-      <!-- 2. Mission Parameters Card -->
+      <!-- 2. Top-Right on Tablet: Mission Parameters Card -->
       <section id="paramsCard">
         <div class="flex items-center justify-between gap-2">
           <h2 class="font-display text-sm font-bold uppercase tracking-wider text-slate-200 m-0">
@@ -757,9 +748,9 @@
             <div class="params-col-cycle">
               <label class="field-label">3. Cycle Interval</label>
               <div class="option-grid-3">
-                <button type="button" data-cycle="35" class="choice-btn cycle-btn">Normal (35m)</button>
-                <button type="button" data-cycle="15" class="choice-btn cycle-btn">Event (15m)</button>
-                <button type="button" data-cycle="custom" id="customCycleToggleBtn" class="choice-btn cycle-btn">Custom</button>
+                <button type="button" data-cycle="35" class="choice-btn">Normal (35m)</button>
+                <button type="button" data-cycle="15" class="choice-btn">Event (15m)</button>
+                <button type="button" data-cycle="custom" id="customCycleToggleBtn" class="choice-btn">Custom</button>
               </div>
               <div id="customCycleWrapper" class="hidden pt-1.5 flex items-center gap-2">
                 <input type="number" id="customCycleInput" min="2" max="180" value="35" class="w-20 px-2 py-1.5 text-sm" />
@@ -773,10 +764,10 @@
                 <span id="leadDisplayBadge" class="text-xs font-mono text-amber-300 font-semibold">90 sec before</span>
               </div>
               <div class="option-grid-4">
-                <button type="button" data-lead="60" class="choice-btn lead-btn font-mono">60s</button>
-                <button type="button" data-lead="90" class="choice-btn lead-btn font-mono">90s</button>
-                <button type="button" data-lead="120" class="choice-btn lead-btn font-mono">2m</button>
-                <button type="button" data-lead="180" class="choice-btn lead-btn font-mono">3m</button>
+                <button type="button" data-lead="60" class="choice-btn font-mono">60s</button>
+                <button type="button" data-lead="90" class="choice-btn font-mono">90s</button>
+                <button type="button" data-lead="120" class="choice-btn font-mono">2m</button>
+                <button type="button" data-lead="180" class="choice-btn font-mono">3m</button>
               </div>
             </div>
           </div>
@@ -788,9 +779,9 @@
                 <span id="alarmDurationBadge" class="text-xs font-mono text-sky-300 font-semibold">Until Stopped</span>
               </div>
               <div class="option-grid-3">
-                <button type="button" data-duration="0" class="choice-btn duration-btn">Until Stopped</button>
-                <button type="button" data-duration="15" class="choice-btn duration-btn">15 Seconds</button>
-                <button type="button" data-duration="30" class="choice-btn duration-btn">30 Seconds</button>
+                <button type="button" data-duration="0" class="choice-btn">Until Stopped</button>
+                <button type="button" data-duration="15" class="choice-btn">15 Seconds</button>
+                <button type="button" data-duration="30" class="choice-btn">30 Seconds</button>
               </div>
             </div>
 
@@ -802,7 +793,7 @@
         </div>
       </section>
 
-      <!-- 3. Mission Schedule Grid -->
+      <!-- 3. Bottom Full-Width on Tablet: Mission Schedule Grid -->
       <section id="scheduleCard">
         <div class="flex items-center justify-between gap-2">
           <h2 class="font-display text-sm font-bold uppercase tracking-wider text-slate-200 m-0">
@@ -821,27 +812,6 @@
         <div id="scheduleList"></div>
       </section>
 
-      <!-- 4. Android Home Screen Install Tip -->
-      <section id="guideCard" class="p-0 overflow-hidden">
-        <button id="toggleGuideBtn" type="button" class="w-full flex items-center justify-between px-4 py-3 text-left bg-transparent border-0 text-slate-200 cursor-pointer">
-          <span class="text-xs sm:text-sm font-semibold">
-            How to Save as an App on Your Phone, Tablet, or Computer
-          </span>
-          <span id="guideChevron" class="text-xs text-slate-400">▼</span>
-        </button>
-
-        <div id="guideContent" class="hidden px-4 pb-4 pt-2 text-xs text-slate-300 border-t border-slate-800 space-y-2">
-          <ol class="list-decimal list-inside space-y-1.5 m-0 leading-relaxed">
-            <li>Open this page in <strong>Google Chrome</strong> or <strong>Safari</strong>.</li>
-            <li>Tap the <strong>three-dot menu (⋮)</strong> or <strong>Share</strong> button.</li>
-            <li>Select <strong>"Add to Home screen"</strong> (or <strong>"Install app"</strong>).</li>
-            <li>Tap <strong>Add</strong> to create a quick-launch icon for World Mission Alert.</li>
-          </ol>
-          <p class="text-[11px] text-amber-300 m-0">
-            <strong>Pro Tip:</strong> Enable <em>"Screen Awake: On"</em> during active sessions so your browser doesn't sleep mid-timer.
-          </p>
-        </div>
-      </section>
 
     </div>
   </div>
@@ -857,7 +827,12 @@
     (function () {
       'use strict';
 
-      var STORAGE_KEY = 'droidtycoon_mission_alert_prefs_v1000';
+      var STORAGE_KEY = 'droid_tycoon_mission_alert_prefs_v1';
+
+      // Lets the Droid Tycoon hub know when the alarm opens or closes (does nothing outside the hub)
+      function notifyHub(on) {
+        try { if (window.parent !== window) window.parent.postMessage({ type: 'mission-alarm', on: on }, '*'); } catch (err) {}
+      }
 
       var state = {
         missionCount: 4,
@@ -977,10 +952,6 @@
 
         scheduleSummaryTag: document.getElementById('scheduleSummaryTag'),
         scheduleList: document.getElementById('scheduleList'),
-
-        toggleGuideBtn: document.getElementById('toggleGuideBtn'),
-        guideContent: document.getElementById('guideContent'),
-        guideChevron: document.getElementById('guideChevron'),
 
         toastBox: document.getElementById('toastBox'),
         toastInner: document.getElementById('toastInner')
@@ -1173,6 +1144,7 @@
 
         updateOverlayCountdown();
         if (els.alarmOverlay) els.alarmOverlay.classList.remove('hidden');
+        notifyHub(true);
 
         playDroidChime('alert');
         triggerVibration([400, 150, 400, 150, 600]);
@@ -1205,6 +1177,7 @@
         } catch (err) {}
         state.activeAlarmMission = null;
         if (els.alarmOverlay) els.alarmOverlay.classList.add('hidden');
+        notifyHub(false);
         if (!silent) showToast('Alarm stopped.');
       }
 
@@ -1271,7 +1244,7 @@
           if ('Notification' in window && Notification.permission === 'granted') {
             new Notification(title, {
               body: body,
-              tag: 'droidtycoon-mission',
+              tag: 'droid-tycoon-mission',
               renotify: true
             });
           }
@@ -1640,7 +1613,7 @@
               isTest: false
             });
             sendSystemNotification(
-              'DroidTycoon: Mission #' + m.index + ' in ' + state.leadSeconds + 's!',
+              'Droid Tycoon: Mission #' + m.index + ' in ' + state.leadSeconds + 's!',
               'Starts at ' + formatTimeWithSeconds(m.startTime) + '. Tap to stop alarm!'
             );
             renderScheduleList(now);
@@ -1980,14 +1953,6 @@
             var ok = await requestWakeLock();
             if (ok) showToast('Screen will stay awake during your session!');
           }
-        });
-      }
-
-      if (els.toggleGuideBtn && els.guideContent && els.guideChevron) {
-        els.toggleGuideBtn.addEventListener('click', function () {
-          var isHidden = els.guideContent.classList.contains('hidden');
-          els.guideContent.classList.toggle('hidden', !isHidden);
-          els.guideChevron.textContent = isHidden ? '▲' : '▼';
         });
       }
 
