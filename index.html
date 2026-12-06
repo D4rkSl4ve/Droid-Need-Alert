@@ -1,458 +1,119 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DroidTycoon — Command Hub</title>
-  <style>
-    :root {
-      --bg: #070b12;
-      --panel: #101724;
-      --panel-alt: #172133;
-      --border: #26354d;
-      --text: #eef4fb;
-      --muted: #8fa1b9;
-      --accent: #38bdf8;
-      --gold: #f59e0b;
-      --success: #34d399;
-      --glow: rgba(56, 189, 248, 0.22);
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background:
-        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.12), transparent 35%),
-        radial-gradient(circle at 85% 15%, rgba(245, 158, 11, 0.10), transparent 35%),
-        var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-    }
-
-    .topbar {
-      border-bottom: 1px solid var(--border);
-      background: rgba(16, 23, 36, 0.92);
-      backdrop-filter: blur(8px);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-
-    .topbar-inner {
-      max-width: 1220px;
-      margin: 0 auto;
-      padding: 12px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      letter-spacing: 0.6px;
-      font-size: 1.05rem;
-    }
-
-    .ver-pill {
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      color: var(--accent);
-    }
-
-    .nav-links {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .nav-btn {
-      text-decoration: none;
-      color: var(--text);
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      padding: 8px 13px;
-      border-radius: 9px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s ease;
-    }
-
-    .nav-btn:hover { border-color: var(--accent); }
-
-    .nav-btn.primary {
-      background: linear-gradient(135deg, #0284c7, #0369a1);
-      border-color: var(--accent);
-      box-shadow: 0 0 16px var(--glow);
-    }
-
-    .container {
-      max-width: 1220px;
-      margin: 0 auto;
-      padding: 22px 18px 48px;
-    }
-
-    .hero {
-      position: relative;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      background: linear-gradient(125deg, #111b2e 0%, #0b111c 58%, #1a1526 100%);
-      padding: 26px;
-      margin-bottom: 24px;
-      display: grid;
-      grid-template-columns: 1.5fr 1fr;
-      gap: 20px;
-      align-items: center;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
-    }
-
-    @media (max-width: 820px) {
-      .hero { grid-template-columns: 1fr; }
-    }
-
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 1.4px;
-      text-transform: uppercase;
-      color: var(--gold);
-      margin-bottom: 8px;
-    }
-
-    .hero h1 { margin: 0 0 10px; font-size: 1.9rem; line-height: 1.15; }
-    .hero p { margin: 0 0 18px; color: var(--muted); line-height: 1.55; max-width: 62ch; }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-
-    .holo-bay {
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      background: rgba(7, 11, 18, 0.72);
-      border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .holo-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--accent); font-weight: 700; }
-    .droid-svg-wrap { display: flex; align-items: center; gap: 14px; }
-
-    .stat-strip { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 4px; }
-    .stat-box { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
-    .stat-num { font-size: 1.2rem; font-weight: 800; color: var(--text); }
-    .stat-label { font-size: 0.75rem; color: var(--muted); }
-
-    .section-header { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 14px; }
-    .section-header h2 { margin: 0; font-size: 1.05rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
-
-    .modules-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-
-    .module-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
-    }
-
-    .module-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .module-title { margin: 0 0 6px; font-size: 1.15rem; }
-    .module-desc { margin: 0; color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
-
-    .module-ver {
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: var(--gold);
-      white-space: nowrap;
-    }
-
-    .module-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-    .embed-panel {
-      display: none;
-      background: var(--panel);
-      border: 1px solid var(--accent);
-      border-radius: 16px;
-      overflow: hidden;
-      box-shadow: 0 0 24px var(--glow);
-      margin-bottom: 20px;
-    }
-
-    .embed-panel.active { display: block; }
-
-    .embed-bar {
-      background: var(--panel-alt);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-
-    iframe.module-frame {
-      width: 100%;
-      height: 820px;
-      border: 0;
-      display: block;
-      background: #0d1117;
-      transition: height 0.2s ease;
-    }
-
-    .embed-panel.expanded iframe.module-frame {
-      height: 1240px;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Droid Tycoon Hub</title>
+<style>
+:root{--bg:#070b14;--panel:#0f1626;--line:#1f2c47;--ink:#e8eef8;--mute:#8b9ab5;--accent:#2bb3f0;--warm:#f0a02b;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Bahnschrift,"Segoe UI",Roboto,system-ui,sans-serif;line-height:1.3}
+.wrap{padding:6px}
+header{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-bottom:6px}
+h1{font-size:.95rem;margin:0;white-space:nowrap}
+.chip{font-size:.68rem;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:0 7px;white-space:nowrap}
+.chip.v{color:var(--warm);border-color:#5a4318}
+.tools{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+button,.sb{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;cursor:pointer;text-decoration:none}
+button:hover,.sb:hover{border-color:var(--accent)}
+.tools button{padding:2px 10px;min-height:28px;font-size:.78rem}
+.tools button.on{background:var(--accent);border-color:var(--accent);color:#04121c;font-weight:600}
+.tools button:disabled{opacity:.45;cursor:default;border-style:dashed}
+:focus-visible{outline:2px solid var(--warm);outline-offset:1px}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;overflow:hidden}
+.sec[hidden]{display:none}
+.sh{display:flex;align-items:center;gap:6px;padding:3px 6px;border-bottom:1px solid var(--line)}
+.nm{font-size:.8rem;font-weight:700}
+.sp{flex:1}
+.sb{min-width:28px;height:24px;padding:0 6px;font-size:.78rem;line-height:22px;text-align:center}
+iframe{display:block;width:100%;border:0;background:var(--bg)}
+.none{color:var(--mute);font-size:.85rem;padding:6px 2px}
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <span>⚔️ DROID TYCOON</span>
-        <span class="ver-pill">Hub v1.001</span>
-      </div>
-      <nav class="nav-links">
-        <button class="nav-btn primary" id="toggleTraderBtn" onclick="toggleModuleSection('cantina')">
-          Enable Cantina Trader
-        </button>
-        <button class="nav-btn" id="toggleMissionBtn" onclick="toggleModuleSection('mission')">
-          Activate Mission Alert
-        </button>
-      </nav>
-    </div>
-  </header>
+<div class="wrap">
+<header>
+  <h1>⚔️ Droid Tycoon</h1>
+  <span class="chip v" id="hv"></span>
+  <span class="chip" id="cnt"></span>
+  <div class="tools" id="tools"></div>
+</header>
+<div id="secs"></div>
+<div class="none" id="none" hidden>Pick a tool above to open it here.</div>
+</div>
+<script>
+["data/droids.js"].forEach(function(s){ document.write('<script src="' + s + '?v=' + Math.floor(Date.now() / 60000) + '"><\/script>'); });
+</script>
+<script>
+/* Each tool loads from its own page in /pages. */
+var EMBED = null;
+var COUNT = 0;
+var HUB_VER = "1.001";
+var TOOLS = [
+  {id:"trader", name:"Cantina Trader", ver:"1.000", file:"pages/trader.html", link:""},
+  {id:"droidex", name:"Droidex", ver:"1.000", file:"pages/droidex.html", link:"", h:320},
+  {id:"alerts", name:"Mission Alert", soon:true},
+  {id:"paths", name:"Path Guide", ver:"1.000", file:"pages/path.html", link:"", h:380}
+];
+var KEY = "droidHub.v1", st = {open:{trader:true}, big:{}};
+try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.open) st = s; } catch (e) {}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
 
-  <main class="container">
-    <section class="hero">
-      <div>
-        <div class="eyebrow">✦ DroidTycoon Command Deck</div>
-        <h1>Cantina, Missions & Foundry Hub</h1>
-        <p>
-          Central command for your droid roster, cantina trade slots, and world mission timers.
-          Roster data syncs automatically from <code>droids.js</code> whenever a new CSV is imported.
-        </p>
-        <div class="hero-actions">
-          <button class="nav-btn primary" onclick="toggleModuleSection('cantina', true)">
-            ⚡ Enable Cantina Trader
-          </button>
-          <button class="nav-btn" onclick="toggleModuleSection('mission', true)">
-            🚨 Activate Mission Alert
-          </button>
-        </div>
-      </div>
+function stamp(s){ var d = new Date(s); return isNaN(d) ? "" : "Updated " + d.toLocaleString(undefined, {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}); }
+document.getElementById("hv").textContent = stamp(document.lastModified);
+var n = COUNT;
+if (window.BASE_DROIDS && window.BASE_DROIDS.length) { var seen = {}; window.BASE_DROIDS.forEach(function(d){ seen[d["Droid Name"]] = 1; }); n = Object.keys(seen).length; }
+document.getElementById("cnt").textContent = n ? n + " droids" : "droid data not loaded";
 
-      <div class="holo-bay">
-        <div class="holo-title">Astromech & Foundry Telemetry</div>
-        <div class="droid-svg-wrap">
-          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <path d="M16 26C16 15 23 9 32 9C41 9 48 15 48 26H16Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
-            <circle cx="32" cy="18" r="5" fill="#f59e0b"/>
-            <circle cx="23" cy="21" r="2" fill="#38bdf8"/>
-            <rect x="14" y="29" width="36" height="24" rx="5" fill="#0f172a" stroke="#64748b" stroke-width="2.5"/>
-            <rect x="25" y="34" width="14" height="6" rx="2" fill="#38bdf8" opacity="0.75"/>
-            <line x1="10" y1="32" x2="10" y2="54" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
-            <line x1="54" y1="32" x2="54" y2="54" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
-          </svg>
-          <div>
-            <div style="font-weight:700; font-size:1rem;">R-Series Foundry Link</div>
-            <div style="color:var(--muted); font-size:0.84rem;" id="syncStatus">Checking droids.js roster...</div>
-          </div>
-        </div>
-        <div class="stat-strip">
-          <div class="stat-box">
-            <div class="stat-num" id="hubDroidCount">--</div>
-            <div class="stat-label">Loaded Droids</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-num" style="color:var(--success);">2 MODULES</div>
-            <div class="stat-label">Trader v1.011 · Alert v1.000</div>
-          </div>
-        </div>
-      </div>
-    </section>
+var toolsEl = document.getElementById("tools"), secsEl = document.getElementById("secs"), noneEl = document.getElementById("none");
 
-    <div class="section-header">
-      <h2>Active Modules & Tools</h2>
-    </div>
+function fit(t){
+  var f = t.frame;
+  if (t.h && !st.big[t.id]) { f.style.height = t.h + "px"; return; }
+  try {
+    var d = f.contentDocument; if (!d || !d.body) throw 0;
+    f.style.height = (Math.ceil(d.body.getBoundingClientRect().height) + 2) + "px";
+    if (!t.ro && window.ResizeObserver) { t.ro = new ResizeObserver(function(){ if (!(t.h && !st.big[t.id])) fit(t); }); t.ro.observe(d.body); }
+  } catch (e) { f.style.height = (t.h || 420) + "px"; }
+}
+function load(t){
+  if (t.loaded) return; t.loaded = true;
+  t.frame.onload = function(){ fit(t); try { t.chip.textContent = stamp(t.frame.contentDocument.lastModified); } catch (e) {} };
+  if (EMBED && EMBED[t.id]) t.frame.srcdoc = EMBED[t.id]; else t.frame.src = t.file + "?v=" + Math.floor(Date.now() / 60000);
+}
+function show(t){
+  var on = !!st.open[t.id];
+  t.sec.hidden = !on; t.btn.classList.toggle("on", on);
+  if (on) load(t);
+  var any = TOOLS.some(function(x){ return !x.soon && st.open[x.id]; });
+  noneEl.hidden = any;
+}
 
-    <section class="modules-grid">
-      <article class="module-card">
-        <div>
-          <div class="module-top">
-            <div>
-              <h3 class="module-title">Cantina Trader Tracker</h3>
-              <p class="module-desc">
-                Track 4 active cantina trader slots, tiers, fusion/rebirth watchlist items, and voice commands.
-              </p>
-            </div>
-            <span class="module-ver">v1.011</span>
-          </div>
-        </div>
-        <div class="module-actions">
-          <button class="nav-btn primary" onclick="toggleModuleSection('cantina', true)">
-            Enable Section Here
-          </button>
-          <a class="nav-btn" href="./cantina_trader.html">Open Standalone</a>
-        </div>
-      </article>
+TOOLS.forEach(function(t){
+  var b = document.createElement("button"); b.textContent = t.name; t.btn = b; toolsEl.appendChild(b);
+  if (t.soon) { b.disabled = true; b.title = "Coming soon"; return; }
+  b.addEventListener("click", function(){ st.open[t.id] = !st.open[t.id]; save(); show(t); });
 
-      <article class="module-card">
-        <div>
-          <div class="module-top">
-            <div>
-              <h3 class="module-title">World Mission Alert</h3>
-              <p class="module-desc">
-                Countdown timers, skip queue controls, wake lock, and repeating alarms with Auto, Phone, and Tablet modes.
-              </p>
-            </div>
-            <span class="module-ver">v1.000</span>
-          </div>
-        </div>
-        <div class="module-actions">
-          <button class="nav-btn primary" onclick="toggleModuleSection('mission', true)">
-            Activate Mission Alert
-          </button>
-          <a class="nav-btn" href="./mission_alert.html">Open Standalone</a>
-        </div>
-      </article>
-    </section>
-
-    <!-- Embedded Cantina Trader -->
-    <section class="embed-panel" id="cantinaEmbedPanel">
-      <div class="embed-bar">
-        <div>
-          <strong>Cantina Trader Tracker</strong>
-          <span class="module-ver" style="margin-left:8px;">v1.011</span>
-        </div>
-        <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button class="nav-btn" id="expandCantinaBtn" onclick="toggleExpandPanel('cantina')">Expand Area</button>
-          <a class="nav-btn" href="./cantina_trader.html">Full Screen</a>
-          <button class="nav-btn" onclick="toggleModuleSection('cantina', false)">Hide Section</button>
-        </div>
-      </div>
-      <iframe
-        id="cantinaFrame"
-        class="module-frame"
-        data-src="./cantina_trader.html"
-        title="Cantina Trader Tracker">
-      </iframe>
-    </section>
-
-    <!-- Embedded Mission Alert -->
-    <section class="embed-panel" id="missionEmbedPanel">
-      <div class="embed-bar">
-        <div>
-          <strong>World Mission Alert</strong>
-          <span class="module-ver" style="margin-left:8px;">v1.000</span>
-        </div>
-        <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button class="nav-btn" id="expandMissionBtn" onclick="toggleExpandPanel('mission')">Expand Area</button>
-          <a class="nav-btn" href="./mission_alert.html">Full Screen</a>
-          <button class="nav-btn" onclick="toggleModuleSection('mission', false)">Hide Section</button>
-        </div>
-      </div>
-      <iframe
-        id="missionFrame"
-        class="module-frame"
-        data-src="./mission_alert.html"
-        title="World Mission Alert">
-      </iframe>
-    </section>
-  </main>
-
-  <script src="./droids.js"></script>
-  <script>
-    const countEl = document.getElementById("hubDroidCount");
-    const statusEl = document.getElementById("syncStatus");
-
-    if (typeof BASE_DROIDS !== "undefined" && Array.isArray(BASE_DROIDS)) {
-      countEl.textContent = BASE_DROIDS.length;
-      statusEl.textContent = `Synced ${BASE_DROIDS.length} droids from droids.js`;
-    } else {
-      countEl.textContent = "0";
-      statusEl.textContent = "droids.js not detected yet";
-    }
-
-    const MODULE_CONFIG = {
-      cantina: {
-        panelId: "cantinaEmbedPanel",
-        frameId: "cantinaFrame",
-        navBtnId: "toggleTraderBtn",
-        expandBtnId: "expandCantinaBtn",
-        openLabel: "Hide Cantina Trader",
-        closedLabel: "Enable Cantina Trader"
-      },
-      mission: {
-        panelId: "missionEmbedPanel",
-        frameId: "missionFrame",
-        navBtnId: "toggleMissionBtn",
-        expandBtnId: "expandMissionBtn",
-        openLabel: "Hide Mission Alert",
-        closedLabel: "Activate Mission Alert"
-      }
-    };
-
-    function toggleModuleSection(key, forceOpen = null) {
-      const cfg = MODULE_CONFIG[key];
-      if (!cfg) return;
-
-      const panel = document.getElementById(cfg.panelId);
-      const frame = document.getElementById(cfg.frameId);
-      const navBtn = document.getElementById(cfg.navBtnId);
-
-      const shouldOpen = forceOpen !== null ? forceOpen : !panel.classList.contains("active");
-
-      if (shouldOpen) {
-        if (!frame.getAttribute("src")) {
-          frame.setAttribute("src", frame.getAttribute("data-src"));
-        }
-        panel.classList.add("active");
-        navBtn.textContent = cfg.openLabel;
-        panel.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else {
-        panel.classList.remove("active");
-        navBtn.textContent = cfg.closedLabel;
-      }
-    }
-
-    function toggleExpandPanel(key) {
-      const cfg = MODULE_CONFIG[key];
-      if (!cfg) return;
-
-      const panel = document.getElementById(cfg.panelId);
-      const expandBtn = document.getElementById(cfg.expandBtnId);
-      const isExpanded = panel.classList.toggle("expanded");
-      expandBtn.textContent = isExpanded ? "Compact Area" : "Expand Area";
-      panel.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  </script>
+  var sec = document.createElement("section"); sec.className = "sec"; sec.hidden = true; t.sec = sec;
+  var head = document.createElement("div"); head.className = "sh";
+  head.innerHTML = '<span class="nm"></span><span class="chip v"></span><span class="sp"></span>';
+  head.querySelector(".nm").textContent = t.name; t.chip = head.querySelector(".chip"); t.chip.textContent = "…";
+  if (t.h) {
+    var ex = document.createElement("button"); ex.className = "sb"; ex.textContent = "⤢"; ex.title = "Expand or shrink"; ex.setAttribute("aria-label", "Expand or shrink " + t.name);
+    ex.addEventListener("click", function(){ st.big[t.id] = !st.big[t.id]; save(); fit(t); });
+    head.appendChild(ex);
+  }
+  var a = document.createElement("a"); a.className = "sb"; a.textContent = "↗"; a.title = "Open standalone"; a.setAttribute("aria-label", "Open " + t.name + " standalone");
+  a.href = EMBED ? t.link : t.file; a.target = "_blank"; a.rel = "noopener"; head.appendChild(a);
+  var x = document.createElement("button"); x.className = "sb"; x.textContent = "✕"; x.title = "Hide"; x.setAttribute("aria-label", "Hide " + t.name);
+  x.addEventListener("click", function(){ st.open[t.id] = false; save(); show(t); });
+  head.appendChild(x);
+  var f = document.createElement("iframe"); f.title = t.name; f.setAttribute("allow", "microphone"); f.style.height = (t.h || 120) + "px"; t.frame = f;
+  sec.appendChild(head); sec.appendChild(f); secsEl.appendChild(sec);
+  show(t);
+});
+</script>
 </body>
 </html>
