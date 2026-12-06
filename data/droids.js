@@ -557,7 +557,7 @@ window.BASE_DROIDS = [
   },
   {
     "Droid Name": "B1 Mercenary",
-    "Class": "Protocol",
+    "Class": "Battle",
     "Rarity": "Iconic"
   },
   {
@@ -567,7 +567,7 @@ window.BASE_DROIDS = [
   },
   {
     "Droid Name": "Scourge Prime",
-    "Class": "Battle",
+    "Class": "Protocol",
     "Rarity": "Iconic"
   }
 ];

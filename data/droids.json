@@ -556,7 +556,7 @@
   },
   {
     "Droid Name": "B1 Mercenary",
-    "Class": "Protocol",
+    "Class": "Battle",
     "Rarity": "Iconic"
   },
   {
@@ -566,7 +566,7 @@
   },
   {
     "Droid Name": "Scourge Prime",
-    "Class": "Battle",
+    "Class": "Protocol",
     "Rarity": "Iconic"
   }
 ]
